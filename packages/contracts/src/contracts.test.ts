@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CaptionEventSchema,
+  CaptureOriginSchema,
   ClientMessageSchema,
   EnrichResponseSchema,
   QuizQuestionDraftSchema,
   SenseMatchSchema,
+  SessionNoticeSchema,
   SettingsSchema,
+  SourceSchema,
   defaultSettings,
   eventChannels,
   invokeChannels,
@@ -232,7 +235,27 @@ describe('IPC channels', () => {
     expect(() => request.parse({ query: 'x'.repeat(61) })).toThrow();
   });
 
+  it('asks for suggestions from what was typed so far, and answers with words', () => {
+    const { request, response } = invokeChannels['search:suggest'];
+    expect(request.parse({ query: 're' })).toEqual({ query: 're' });
+    expect(() => request.parse({ query: 'x'.repeat(61) })).toThrow();
+    expect(response.parse({ words: ['reckon'] })).toEqual({ words: ['reckon'] });
+  });
+
   it('accepts a missing payload on channels without one', () => {
     expect(invokeChannels['session:stop'].request.parse(undefined)).toBeUndefined();
+  });
+});
+
+describe('Spotify', () => {
+  it('is a source and a capture origin', () => {
+    expect(SourceSchema.parse('spotify')).toBe('spotify');
+    expect(CaptureOriginSchema.parse('spotify')).toBe('spotify');
+  });
+
+  it('has its own notices', () => {
+    expect(SessionNoticeSchema.options).toEqual(
+      expect.arrayContaining(['spotify_waiting', 'spotify_denied', 'no_lyrics']),
+    );
   });
 });

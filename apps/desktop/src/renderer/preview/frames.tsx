@@ -279,6 +279,7 @@ const history: HistoryList = {
       durationMs: 42 * 60_000 + 18_000,
     },
     session(2, 'Northbound · T1E2', 'netflix', 1, 48, 22, { score: 7, total: 10 }),
+    session(6, 'Man I Need · Olivia Dean', 'spotify', 1, 3, 6, null),
     session(3, 'How tides actually work', 'youtube', 1, 14, 6, null),
     session(4, 'Northbound · T1E1', 'netflix', 3, 51, 25, { score: 9, total: 10 }),
     session(5, 'Podcast · áudio do sistema', 'audio', 3, 33, 11, { score: 6, total: 8 }),
@@ -333,6 +334,13 @@ const SHEET =
 const SEARCH_STATES = [
   { label: 'Com sessão — Enter abre o card na hora, Esc fecha', value: '', idle: false },
   { label: 'Digitando', value: 'reckoned', idle: false },
+  {
+    label: 'Com sugestões — palavras da legenda dos últimos 30 s, ↑↓ escolhe',
+    value: 'rec',
+    idle: false,
+    suggestions: ['reckoned', 'recorded'],
+    selected: 0,
+  },
   { label: 'Sem sessão — não há onde mostrar o card', value: '', idle: true },
 ];
 
@@ -477,6 +485,12 @@ export const FRAMES: Record<string, () => ReactNode> = {
           <StatusBar status={status({ notice: 'ai_error', queuedWords: 3 })} />
         </div>
         <div className="flex flex-col items-start gap-1.5">
+          <StateLabel>Spotify — música sem letra em inglês</StateLabel>
+          <StatusBar
+            status={status({ source: 'spotify', origin: 'spotify', notice: 'no_lyrics' })}
+          />
+        </div>
+        <div className="flex flex-col items-start gap-1.5">
           <StateLabel>Ociosa — mouse longe do topo</StateLabel>
           <div style={{ opacity: 0.22 }}>
             <StatusBar status={status()} />
@@ -613,11 +627,11 @@ export const FRAMES: Record<string, () => ReactNode> = {
       style={{ background: SHEET }}
     >
       <SheetTitle>Barra de busca</SheetTitle>
-      {SEARCH_STATES.map(({ label, value, idle }) => (
+      {SEARCH_STATES.map(({ label, ...state }) => (
         <div key={label} className="flex flex-col gap-1.5">
           <StateLabel>{label}</StateLabel>
           <div className="w-[440px]">
-            <SearchBar value={value} idle={idle} />
+            <SearchBar {...state} />
           </div>
         </div>
       ))}
