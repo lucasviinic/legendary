@@ -24,3 +24,6 @@ export const CardPlacementSchema = z.object({
   y: z.number().int().nonnegative(),
 });
 export type CardPlacement = z.infer<typeof CardPlacementSchema>;
+
+export const AccentSchema = z.enum(['us', 'uk', 'au', 'other']);
+export type Accent = z.infer<typeof AccentSchema>;
