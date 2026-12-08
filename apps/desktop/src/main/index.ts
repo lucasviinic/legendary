@@ -25,7 +25,7 @@ import { openDatabase } from './db/client';
 import { createRepositories } from './db/repositories';
 import { broadcast, registerHandlers } from './ipc/handlers';
 import { migrationsDir, resourcesDir } from './paths';
-import { WiktionaryClient } from './pronunciation/client';
+import { wikimediaUserAgent, WiktionaryClient } from './pronunciation/client';
 import { E2E_MISSING_PRONUNCIATIONS, FakePronunciationClient } from './pronunciation/fakes';
 import { PRONUNCIATION_SCHEME, servePronunciation } from './pronunciation/protocol';
 import { PronunciationService } from './pronunciation/service';
@@ -107,7 +107,7 @@ async function bootstrap() {
     repo: repos.pronunciations,
     client: isE2E
       ? new FakePronunciationClient(E2E_MISSING_PRONUNCIATIONS)
-      : new WiktionaryClient({ userAgent: `Legendary/${app.getVersion()}` }),
+      : new WiktionaryClient({ userAgent: wikimediaUserAgent(app.getVersion()) }),
     dir: join(userData, 'pronunciations'),
     now,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

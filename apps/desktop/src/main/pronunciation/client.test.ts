@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TemporaryError, WiktionaryClient, type Fetch } from './client';
+import { TemporaryError, wikimediaUserAgent, WiktionaryClient, type Fetch } from './client';
 
 interface Reply {
   status: number;
@@ -191,6 +191,14 @@ describe('WiktionaryClient', () => {
     expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
     await expect(clientWith(reply({}, 404)).client.download('x')).rejects.toBeInstanceOf(
       TemporaryError,
+    );
+  });
+});
+
+describe('wikimediaUserAgent', () => {
+  it('names the app, its version and a page to contact, as Wikimedia asks', () => {
+    expect(wikimediaUserAgent('0.1.0')).toBe(
+      'Legendary/0.1.0 (https://github.com/lucasviinic/legendary)',
     );
   });
 });

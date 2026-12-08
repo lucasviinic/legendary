@@ -138,8 +138,9 @@ Conventional Commits, enforced by commitlint and Lefthook.
   There is no Legendary account or server.
 - Only the chosen words and their sentence go to the AI, straight to the provider you chose, with
   your key. To check the sense of a saved word, the call also carries the senses already saved.
-- To find a pronunciation, only the word itself goes to Wiktionary and Wikimedia Commons. The
-  recording is kept on the Mac and reaches the windows through a protocol of the app.
+- To find a pronunciation, only the word itself goes to Wiktionary and Wikimedia Commons. As
+  Wikimedia asks, the requests name the app and its repository in the User-Agent. The recording is
+  kept on the Mac and reaches the windows through a protocol of the app.
 - On YouTube, the extension reads the English subtitle track the player has already downloaded and
   sends it only to the app on your Mac.
 - The API key is encrypted with Electron's `safeStorage`, which keeps the encryption key in the
