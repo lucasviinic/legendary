@@ -81,6 +81,15 @@ describe('PronunciationService', () => {
     });
   });
 
+  it('waits 400 ms after each call to Wikimedia', async () => {
+    const pron = service(fakeClient({ wary: found('wary'), knack: found('knack'), hunch: null }));
+    pron.request('wary');
+    pron.request('hunch');
+    pron.request('knack');
+    await pron.idle();
+    expect(sleeps).toEqual([400, 400, 400]);
+  });
+
   it('marks a word without a recording as missing', async () => {
     const pron = service(fakeClient({}));
     pron.request('knack');
@@ -138,12 +147,12 @@ describe('PronunciationService', () => {
     const pron = service(client);
     pron.request('wary');
     await pron.idle();
-    expect(sleeps.filter((ms) => ms !== 200)).toEqual([2_000, 4_000, 30_000]);
+    expect(sleeps.filter((ms) => ms !== 400)).toEqual([2_000, 4_000, 30_000]);
     expect(ready).toEqual([{ lemma: 'wary', accent: 'us' }]);
     client.lookup.mockRejectedValueOnce(new Error('offline'));
     pron.request('knack');
     await pron.idle();
-    expect(sleeps.filter((ms) => ms !== 200)).toEqual([2_000, 4_000, 30_000, 2_000]);
+    expect(sleeps.filter((ms) => ms !== 400)).toEqual([2_000, 4_000, 30_000, 2_000]);
   });
 
   it('never waits more than 10 minutes', async () => {

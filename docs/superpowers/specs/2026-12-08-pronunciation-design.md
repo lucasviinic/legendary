@@ -49,7 +49,10 @@ escolhe a gravação.
 ## 2. Cliente do Wikimedia
 
 `WiktionaryClient`, no main, em `apps/desktop/src/main/pronunciation/`. Ele recebe o `fetch` por
-injeção, como o `LrclibClient`, e manda o mesmo User-Agent, `Legendary/<versão>`.
+injeção, como o `LrclibClient`. O User-Agent é `Legendary/<versão> (https://github.com/lucasviinic/legendary)`.
+Sem um contato, o Wikimedia trata o app como cliente não identificado: o limite cai para cerca de 10
+pedidos por minuto, e o servidor de arquivos responde 429 com `Retry-After: 600` depois de poucos
+downloads. Com o contato, o limite sobe para 200 pedidos por minuto.
 
 - **`lookup(lemmas)`**, até 25 lemas por chamada:
   - consulta `en.wiktionary.org/w/api.php` com `action=query`, `prop=revisions`, `rvprop=content`,
@@ -80,7 +83,8 @@ injeção, como o `LrclibClient`, e manda o mesmo User-Agent, `Legendary/<versã
 - **Ritmo:**
   - uma chamada ao Wikimedia por vez, como a política da API pede;
   - um lote de até 25 lemas, os de prioridade alta primeiro;
-  - depois do `lookup`, os downloads um a um, com 200 ms entre chamadas.
+  - depois do `lookup`, os downloads um a um, com 400 ms entre chamadas, abaixo dos 200 pedidos
+    por minuto.
 - **Resultado:**
   - com gravação, o arquivo é gravado em `userData/pronunciations/<sha1 do lema>.<extensão>`, primeiro
     num arquivo temporário e depois renomeado. O registro fica `ready`, e o evento

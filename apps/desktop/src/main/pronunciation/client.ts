@@ -35,6 +35,9 @@ export class TemporaryError extends Error {
 }
 
 export const MAX_BYTES = 1_048_576;
+
+export const wikimediaUserAgent = (version: string) =>
+  `Legendary/${version} (https://github.com/lucasviinic/legendary)`;
 const TIMEOUT_MS = 15_000;
 const MAX_CONTINUES = 5;
 const WIKTIONARY = 'https://en.wiktionary.org/w/api.php';

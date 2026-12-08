@@ -7,7 +7,7 @@ import type { Repositories } from '../db/repositories';
 import { extensionOf, TemporaryError, type PronunciationClient } from './client';
 
 const BATCH = 25;
-const GAP_MS = 200;
+const GAP_MS = 400;
 const FIRST_WAIT_MS = 2_000;
 const MAX_WAIT_MS = 600_000;
 const RECHECK_MS = 30 * DAY_MS;
