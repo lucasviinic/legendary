@@ -2,7 +2,7 @@ import type { FoundRecording, PronunciationClient } from './client';
 
 const RATE = 8_000;
 
-export const E2E_MISSING_PRONUNCIATIONS = ['shrug'];
+export const E2E_MISSING_PRONUNCIATIONS = ['grumble'];
 
 export function silentWav(seconds: number): Uint8Array {
   const samples = Math.round(RATE * seconds);

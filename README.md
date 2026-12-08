@@ -46,6 +46,8 @@ Portuguese, because I made it for Brazilian learners like me.
   while you read, and on YouTube the whole episode is ranked and translated ahead.
 - **Spaced repetition built in.** A quiz with seven question types closes each session and feeds
   SM-2, graded by how much effort each answer took.
+- **Real pronunciation.** Each new word gets a recording made by a person, from Wiktionary,
+  downloaded in the background and kept on the Mac.
 - **Private by design.** Local SQLite, the API key encrypted in the Keychain, and a WebSocket bound
   to localhost behind a pairing code.
 - **Tested like a product.** Nearly 600 unit and integration tests, end-to-end tests that drive the
@@ -136,6 +138,8 @@ Conventional Commits, enforced by commitlint and Lefthook.
   There is no Legendary account or server.
 - Only the chosen words and their sentence go to the AI, straight to the provider you chose, with
   your key. To check the sense of a saved word, the call also carries the senses already saved.
+- To find a pronunciation, only the word itself goes to Wiktionary and Wikimedia Commons. The
+  recording is kept on the Mac and reaches the windows through a protocol of the app.
 - On YouTube, the extension reads the English subtitle track the player has already downloaded and
   sends it only to the app on your Mac.
 - The API key is encrypted with Electron's `safeStorage`, which keeps the encryption key in the
@@ -197,6 +201,12 @@ At the end of a session you see what you learned, pick the words and take the qu
 default, from 5 to 20. There are seven question types: multiple choice in both directions, fill in
 the sentence, sense in context, matching, true or false, and typing the word. Keys 1 to 4 answer and
 Enter moves on.
+
+A speaker next to the word plays its pronunciation, in the triage, the quiz, the summary and the
+history, and P plays it from the keyboard. These are recordings made by people, from Wiktionary and
+Wikimedia Commons, with the American accent first. A queue of its own downloads them in the
+background, so a word only shows the speaker once its recording is on the Mac. In a question whose
+answer is the word itself, the speaker only appears after you answer.
 
 <table>
   <tr>
@@ -335,3 +345,7 @@ reduces each word to its lemma with the same tokenizer the app uses and adds up 
 
 The frequency list derives from the [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
 project, under CC BY-SA 4.0, grouped by lemma. See `apps/desktop/resources/NOTICE.md`.
+
+The pronunciations are recordings by volunteers of [Wiktionary](https://en.wiktionary.org) and
+[Wikimedia Commons](https://commons.wikimedia.org), under CC BY-SA and other free licenses. The app
+keeps the Commons file of each recording, and the speaker's tooltip names the source.

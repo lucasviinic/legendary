@@ -776,3 +776,91 @@ test('the menu hides only the status bar, the cards keep coming, and the choice 
   await expect(bar).toContainText('Encerrar');
   await invoke(menu, 'session:stop');
 });
+
+test('each new word gets its recording, played only where it gives no answer away', async () => {
+  test.setTimeout(120_000);
+  const menu = await windowOf('menu');
+  const overlay = await windowOf('overlay');
+  if (!socket) {
+    const view = (await invoke(menu, 'settings:get')) as { pairing: { token: string } };
+    await connectExtension(view.pairing.token);
+  }
+  await invoke(menu, 'session:stop');
+  await invoke(menu, 'settings:set', { cardsPerMinute: 15, cardsAtOnce: 3 });
+  await invoke(menu, 'session:start', { source: 'browser' });
+
+  sendCaption('Do not sulk or grumble, it is eerie.');
+  const words = ['sulk', 'grumble', 'eerie'];
+  const stored = async () => {
+    const reply = (await invoke(menu, 'history:words', {
+      scope: { kind: 'all' },
+      filter: 'all',
+      search: '',
+      limit: 500,
+      offset: 0,
+    })) as { rows: { lemma: string }[] };
+    return words.filter((word) => reply.rows.some((row) => row.lemma === word));
+  };
+  await expect.poll(stored, { timeout: 70_000 }).toEqual(words);
+  const ready = async () => {
+    const reply = (await invoke(menu, 'pronunciation:get', { lemmas: words })) as {
+      ready: { lemma: string; accent: string }[];
+    };
+    return reply.ready.map(({ lemma, accent }) => `${lemma}:${accent}`).sort();
+  };
+  await expect.poll(ready, { timeout: 10_000 }).toEqual(['eerie:us', 'sulk:us']);
+  await expect(overlay.getByTestId('card-sulk')).toBeVisible();
+  await expect(overlay.getByTestId('speak-sulk')).toHaveCount(0);
+
+  const quizOpened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
+  await invoke(menu, 'session:stop');
+  const quiz = await quizOpened;
+  await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
+  const word = quiz.getByTestId('triage-word');
+  for (let position = 1; position <= 3; position++) {
+    await expect(quiz.getByText(`${position} de 3`)).toBeVisible();
+    const current = await word.innerText();
+    const speak = quiz.getByTestId(`speak-${current}`);
+    if (current === 'grumble') {
+      await expect(speak).toHaveCount(0);
+    } else {
+      await expect(speak).toBeVisible({ timeout: 5_000 });
+      await expect(speak).toHaveAttribute('title', 'Pronúncia americana · Wikimedia Commons');
+      await speak.click();
+      await expect(speak).toHaveAttribute('data-playing', 'true');
+      await expect(speak).toHaveAttribute('data-playing', 'false', { timeout: 5_000 });
+      await quiz.keyboard.press('p');
+      await expect(speak).toHaveAttribute('data-playing', 'true');
+    }
+    await quiz.keyboard.press('ArrowDown');
+  }
+
+  await expect(quiz.getByText('Sessão encerrada')).toBeVisible();
+  const chip = (name: string) => quiz.getByRole('checkbox').filter({ hasText: name });
+  await expect(chip('grumble').getByTestId('speak-grumble')).toHaveCount(0);
+  await chip('sulk').getByTestId('speak-sulk').click();
+  await expect(chip('sulk')).toHaveAttribute('aria-checked', 'true');
+  await chip('sulk').click();
+  await chip('grumble').click();
+  await expect(chip('sulk')).toHaveAttribute('aria-checked', 'false');
+  await expect(chip('grumble')).toHaveAttribute('aria-checked', 'false');
+  await expect(chip('eerie')).toHaveAttribute('aria-checked', 'true');
+
+  await quiz.getByRole('button', { name: /Começar quiz/ }).click();
+  const typed = quiz.getByLabel('Sua resposta');
+  await expect(typed).toBeVisible();
+  await expect(quiz.getByTestId('speak-eerie')).toHaveCount(0);
+  await quiz.keyboard.press('p');
+  await expect(typed).toHaveValue('p');
+  await typed.fill('eerie');
+  await typed.press('Enter');
+  const answered = quiz.getByTestId('speak-eerie');
+  await expect(answered).toBeVisible();
+  await quiz.keyboard.press('p');
+  await expect(answered).toHaveAttribute('data-playing', 'true');
+
+  const closed = quiz.waitForEvent('close');
+  await quiz.keyboard.down('Escape');
+  await closed;
+  await invoke(menu, 'settings:set', { cardsAtOnce: 1 });
+});
