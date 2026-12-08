@@ -46,6 +46,16 @@ const write = (channel: 'vocab:mark-known' | 'vocab:unmark-known', lemma: string
 
 export const marksSaved = () => writes;
 
+export function spokenWord(
+  state: Pick<QuizState, 'phase' | 'triage' | 'triageIndex' | 'quiz' | 'index' | 'result'>,
+): string | null {
+  if (state.phase === 'triage') return state.triage[state.triageIndex]?.word ?? null;
+  if (state.phase !== 'question') return null;
+  const question = state.quiz?.questions[state.index];
+  if (!question || question.type === 'match') return null;
+  return state.result ? state.result.word : question.spoken;
+}
+
 interface Arrivals {
   questions: QuizQuestionView[];
   total: number | null;

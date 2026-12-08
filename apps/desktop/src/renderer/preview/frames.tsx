@@ -197,6 +197,7 @@ const cloze: QuizQuestionView = {
   options: ['wonder', 'reckon', 'doubt', 'figure'],
   matchWords: null,
   context: 'Northbound · T1E3 · 12:04',
+  spoken: null,
 };
 
 const triageWord: TriageWord = {
@@ -215,6 +216,7 @@ const typeWord: QuizQuestionView = {
   options: null,
   matchWords: null,
   context: 'Northbound · T1E3 · 31:40',
+  spoken: null,
 };
 
 const match: QuizQuestionView = {
@@ -224,6 +226,7 @@ const match: QuizQuestionView = {
   options: ['se virar, dar um jeito', 'sair, ir embora', 'dar de cara com', 'mal-humorado'],
   matchWords: ['head out', 'grumpy', 'stumble upon', 'get by'],
   context: null,
+  spoken: null,
 };
 
 const finalResult: QuizResult = {

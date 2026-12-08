@@ -157,6 +157,7 @@ export const QuizQuestionViewSchema = z.object({
   options: z.array(z.string()).nullable(),
   matchWords: z.array(z.string()).nullable(),
   context: z.string().nullable(),
+  spoken: z.string().nullable(),
 });
 export type QuizQuestionView = z.infer<typeof QuizQuestionViewSchema>;
 

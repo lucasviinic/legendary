@@ -3,6 +3,7 @@ import {
   QuizQuestionDraftSchema,
   type QuizAnswerResult,
   type QuizMistake,
+  type QuestionType,
   type QuizQuestionDraft,
   type QuizQuestionView,
   type QuizResult,
@@ -28,6 +29,7 @@ import type { WordSense } from '../db/repositories/senses';
 import type { SettingsService } from './settings';
 
 const SUMMARY_WORDS = 12;
+const SPOKEN = new Set<QuestionType>(['mc_en_pt', 'context_sense', 'true_false']);
 
 const StoredQuestionSchema = QuizQuestionDraftSchema.extend({
   context: z.string().nullable(),
@@ -346,6 +348,7 @@ export class QuizService {
         : stored.options,
       matchWords: stored.pairs?.map((pair) => pair.word) ?? null,
       context: stored.context,
+      spoken: SPOKEN.has(stored.type) ? stored.word : null,
     };
   }
 
