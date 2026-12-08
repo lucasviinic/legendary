@@ -1,5 +1,8 @@
 # Rodada de compreensão
 
+> **Substituído** por `2026-12-07-content-quiz-and-chat-design.md`. Este spec nunca foi
+> implementado.
+
 O quiz de hoje testa palavras isoladas. A rodada de compreensão testa se a pessoa entendeu o que
 assistiu como um todo: a história, as motivações e a mensagem. Ela vem depois do quiz de palavras e
 usa a transcrição da sessão.
