@@ -33,14 +33,22 @@ export function resetPronunciations(): void {
 
 const connected = () => typeof window !== 'undefined' && 'legendary' in window;
 
-async function flush() {
-  const lemmas = waiting;
-  waiting = [];
+const PER_CALL = 200;
+
+async function ask(lemmas: string[]) {
   try {
     const { ready } = await api().invoke('pronunciation:get', { lemmas });
     seedPronunciations(Object.fromEntries(ready.map(({ lemma, accent }) => [lemma, accent])));
   } catch {
     lemmas.forEach((lemma) => asked.delete(lemma));
+  }
+}
+
+async function flush() {
+  const lemmas = waiting;
+  waiting = [];
+  for (let start = 0; start < lemmas.length; start += PER_CALL) {
+    await ask(lemmas.slice(start, start + PER_CALL));
   }
 }
 

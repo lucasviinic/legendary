@@ -59,6 +59,13 @@ describe('pronunciation store', () => {
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
+  it('splits a long list into calls of at most 200 words', async () => {
+    const lemmas = Array.from({ length: 450 }, (_, i) => `w${i}`);
+    lemmas.forEach(askPronunciation);
+    await vi.waitFor(() => expect(Object.keys(state().ready)).toHaveLength(450));
+    expect(invoke.mock.calls.map(([, { lemmas: asked }]) => asked.length)).toEqual([200, 200, 50]);
+  });
+
   it('learns about a recording that arrives later', async () => {
     askPronunciation('knack');
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled());
