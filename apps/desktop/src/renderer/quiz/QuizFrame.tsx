@@ -1,5 +1,6 @@
 import type { QuizAnswerResult } from '@legendary/contracts';
 import type { ReactNode } from 'react';
+import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 
 export function QuizFrame({
@@ -46,7 +47,8 @@ export function Verdict({ result, onNext }: { result: QuizAnswerResult; onNext?:
             </>
           ) : (
             <>
-              <b className="font-bold text-white">{result.word}</b> ={' '}
+              <b className="font-bold text-white">{result.word}</b>
+              <SpeakButton lemma={result.word} size={14} className="mx-0.5 -my-1" /> ={' '}
               <span className="text-accent">{result.translation}</span>. {result.explanation}
             </>
           )}

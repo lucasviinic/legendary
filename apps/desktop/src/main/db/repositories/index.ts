@@ -1,6 +1,7 @@
 import type { Db } from '../client';
 import { historyRepository } from './history';
 import { knownRepository } from './known';
+import { pronunciationsRepository } from './pronunciations';
 import { quizzesRepository } from './quizzes';
 import { reviewsRepository } from './reviews';
 import { savedRepository } from './saved';
@@ -20,6 +21,7 @@ export function createRepositories(db: Db) {
     reviews: reviewsRepository(db),
     settings: settingsRepository(db),
     history: historyRepository(db),
+    pronunciations: pronunciationsRepository(db),
   };
 }
 

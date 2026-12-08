@@ -248,6 +248,61 @@ describe('creating a quiz', () => {
     expect(quiz.questions[0]).toMatchObject({ prompt: 'O que significa reckon?' });
   });
 
+  it('says which word a question can play without giving the answer away', async () => {
+    const drafts = [
+      aiDraft({ word: 'reckon', type: 'mc_en_pt' }),
+      aiDraft({
+        word: 'grumpy',
+        type: 'context_sense',
+        prompt: '“So grumpy today.” O que grumpy significa aqui?',
+        options: ['t-grumpy', 'b', 'c', 'd'],
+        answer: 't-grumpy',
+      }),
+      aiDraft({
+        word: 'wary',
+        type: 'true_false',
+        prompt: 'Wary descreve cautela.',
+        options: null,
+        answer: 'true',
+      }),
+      aiDraft({
+        word: 'hunch',
+        type: 'cloze',
+        prompt: '“I had a ____.”',
+        options: ['hunch', 'b', 'c', 'd'],
+        answer: 'hunch',
+      }),
+      aiDraft({
+        word: 'knack',
+        type: 'mc_pt_en',
+        prompt: 'Como se diz “t-knack” em inglês?',
+        options: ['knack', 'b', 'c', 'd'],
+        answer: 'knack',
+      }),
+      aiDraft({
+        word: 'bank',
+        type: 'type_word',
+        prompt: 'A place that keeps money.',
+        options: null,
+        answer: 'bank',
+      }),
+    ];
+    h.close();
+    h = createHarness({ provider: fakeProvider({ generateQuiz: vi.fn(async () => drafts) }) });
+    const sessionId = seedSession(h, ['reckon', 'grumpy', 'wary', 'hunch', 'knack', 'bank']);
+    const quiz = await whole(await h.quiz.create(sessionId, senseIds(h, sessionId)));
+    expect(
+      Object.fromEntries(quiz.questions.map((question) => [question.type, question.spoken])),
+    ).toEqual({
+      mc_en_pt: 'reckon',
+      context_sense: 'grumpy',
+      true_false: 'wary',
+      cloze: null,
+      mc_pt_en: null,
+      type_word: null,
+    });
+  });
+
   it('returns with the first question and sends the rest as they arrive', async () => {
     let finish: () => void = () => undefined;
     const wary = aiDraft({

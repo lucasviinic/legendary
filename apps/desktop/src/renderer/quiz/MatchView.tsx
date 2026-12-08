@@ -1,5 +1,6 @@
 import type { QuizAnswerResult, QuizQuestionView } from '@legendary/contracts';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame, Verdict } from './QuizFrame';
 
 const ROW = 'box-content flex h-[50px] items-center rounded-xl border px-4';
@@ -129,7 +130,10 @@ export function MatchView({
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                 >
-                  {word}
+                  <span className="flex items-center gap-1">
+                    {word}
+                    <SpeakButton lemma={word} size={14} />
+                  </span>
                   {number && <span className="text-[11px] text-accent">{number}</span>}
                 </div>
               );

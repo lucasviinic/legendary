@@ -11,3 +11,6 @@ Toda mudança de UI deve ser conferida contra o mockup. O Claude Design standalo
 14/12/2026, então esta cópia é a referência depois dessa data.
 
 Para regenerar os PNGs a partir desta cópia: `pnpm --filter desktop design:capture`.
+
+2a, 1f, 1g (no resultado), 1h, 1i e 1j ganharam o botão de pronúncia em 2026-12-08. Essa mudança está
+só nesta cópia: ainda não foi enviada ao projeto do Claude Design.

@@ -1,7 +1,9 @@
 import type { QuizAnswerResult, QuizQuestionView } from '@legendary/contracts';
 import { questionTypeLabel } from '@legendary/core';
 import { useState } from 'react';
+import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame, Verdict } from './QuizFrame';
+import { splitAtWord } from './spoken';
 
 const BLANK = '____';
 const LONG_PROMPT = 110;
@@ -23,6 +25,27 @@ export function choicesOf(question: QuizQuestionView): Choice[] | null {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+function SpokenPrompt({ className, question }: { className: string; question: QuizQuestionView }) {
+  const { prompt, spoken } = question;
+  if (!spoken) return <div className={className}>{prompt}</div>;
+  const split = splitAtWord(prompt, spoken);
+  if (!split) {
+    return (
+      <div className={className}>
+        {prompt} <SpeakButton lemma={spoken} size={20} />
+      </div>
+    );
+  }
+  return (
+    <div className={className}>
+      {split.before}
+      {split.word}
+      <SpeakButton lemma={spoken} size={20} className="mx-0.5" />
+      {split.after}
+    </div>
+  );
+}
+
 function Prompt({
   question,
   result,
@@ -33,7 +56,7 @@ function Prompt({
   const [before, after] = question.prompt.split(BLANK);
   const size = question.prompt.length > LONG_PROMPT ? 'text-[22px]' : 'text-[28px]';
   const className = `${size} leading-[1.35] font-medium tracking-[-0.2px] text-pretty`;
-  if (after === undefined) return <div className={className}>{question.prompt}</div>;
+  if (after === undefined) return <SpokenPrompt className={className} question={question} />;
 
   const color = result ? '#32D74B' : 'rgba(255,255,255,.5)';
   return (

@@ -18,6 +18,7 @@ const QUESTION: QuizQuestionView = {
   options: ['se virar, dar um jeito', 'sair, ir embora', 'dar de cara com', 'mal-humorado'],
   matchWords: ['head out', 'grumpy', 'stumble upon', 'get by'],
   context: null,
+  spoken: null,
 };
 
 const RESULT: QuizAnswerResult = {

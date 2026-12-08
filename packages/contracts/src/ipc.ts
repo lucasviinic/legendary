@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CardPlacementSchema, CaptureOriginSchema, ProviderSchema } from './common';
+import { AccentSchema, CardPlacementSchema, CaptureOriginSchema, ProviderSchema } from './common';
 import {
   HistoryListSchema,
   HistoryWordsRequestSchema,
@@ -18,6 +18,9 @@ import {
 } from './domain';
 
 const None = z.undefined();
+
+export const PronunciationReadySchema = z.object({ lemma: z.string(), accent: AccentSchema });
+export type PronunciationReady = z.infer<typeof PronunciationReadySchema>;
 
 export const WindowNameSchema = z.enum(['history', 'settings', 'onboarding']);
 export type WindowName = z.infer<typeof WindowNameSchema>;
@@ -70,6 +73,11 @@ export const invokeChannels = {
   'quiz:finish': { request: z.object({ quizId: z.number().int() }), response: QuizResultSchema },
   'quiz:open': { request: z.object({ sessionId: z.number().int() }), response: None },
 
+  'pronunciation:get': {
+    request: z.object({ lemmas: z.array(z.string().max(60)).max(200) }),
+    response: z.object({ ready: z.array(PronunciationReadySchema) }),
+  },
+
   'history:list': { request: None, response: HistoryListSchema },
   'history:words': { request: HistoryWordsRequestSchema, response: HistoryWordsSchema },
 
@@ -101,6 +109,7 @@ export const eventChannels = {
   'settings:changed': SettingsViewSchema,
   'quiz:question': z.object({ quizId: z.number().int(), question: QuizQuestionViewSchema }),
   'quiz:complete': z.object({ quizId: z.number().int(), total: z.number().int().nonnegative() }),
+  'pronunciation:ready': PronunciationReadySchema,
 } as const;
 
 export type InvokeChannel = keyof typeof invokeChannels;

@@ -1,5 +1,6 @@
 import type { QuizResult } from '@legendary/contracts';
 import { questionTypeLabel, scoreHeadline } from '@legendary/core';
+import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 
 const SECONDARY =
@@ -48,6 +49,7 @@ export function FinalView({ result, onHistory, onClose, onReview }: FinalViewPro
                 >
                   <div className="flex items-baseline gap-2.5">
                     <span className="text-[16px] font-semibold">{mistake.word}</span>
+                    <SpeakButton lemma={mistake.word} size={15} className="-m-1 self-center" />
                     <span className="text-[12px] text-white/45">
                       {questionTypeLabel(mistake.type)}
                     </span>

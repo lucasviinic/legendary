@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { api } from '../shared/api';
+import { playPronunciation } from '../shared/pronunciation';
 import { TrafficLights } from '../shared/TrafficLights';
 import { FinalView } from './FinalView';
 import { MatchView } from './MatchView';
 import { NoWordsView } from './NoWordsView';
 import { choicesOf, QuestionView } from './QuestionView';
-import { marksSaved, useQuiz } from './store';
+import { marksSaved, spokenWord, useQuiz } from './store';
 import { SummaryView } from './SummaryView';
 import { TriageView } from './TriageView';
 
@@ -63,6 +64,14 @@ export function App() {
       }
       if (event.target instanceof HTMLInputElement && !event.target.disabled) return;
       const current = useQuiz.getState();
+      if (event.key.toLowerCase() === 'p' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const word = spokenWord(current);
+        if (word) {
+          event.preventDefault();
+          playPronunciation(word);
+        }
+        return;
+      }
       if (current.phase === 'triage') {
         const action = TRIAGE_KEYS[event.key];
         if (!action) return;

@@ -1,5 +1,6 @@
 import type { TriageWord } from '@legendary/contracts';
 import { Sentence } from '../shared/Sentence';
+import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame } from './QuizFrame';
 
 function Choice({ arrow, label, onClick }: { arrow: string; label: string; onClick?: () => void }) {
@@ -46,6 +47,7 @@ export function TriageView({
             <span data-testid="triage-word" className="text-[34px] font-semibold tracking-[-0.4px]">
               {word.word}
             </span>
+            <SpeakButton lemma={word.word} size={18} className="-mx-1" />
             <span className="rounded-md border border-white/18 px-[7px] py-0.5 text-[11px] whitespace-nowrap text-white/62">
               {word.cefr ? `${word.cefr} · ${word.pos}` : word.pos}
             </span>

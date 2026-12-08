@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuizQuestionView, QuizResult, QuizSummary, QuizView } from '@legendary/contracts';
-import { useQuiz } from './store';
+import { spokenWord, useQuiz } from './store';
 
 const question = (id: number): QuizQuestionView => ({
   id,
@@ -9,6 +9,7 @@ const question = (id: number): QuizQuestionView => ({
   options: ['a', 'b'],
   matchWords: null,
   context: null,
+  spoken: null,
 });
 
 const summary: QuizSummary = {
@@ -82,5 +83,56 @@ describe('quiz arriving in parts', () => {
     await state().next();
     state().completeQuiz(5, 1);
     await vi.waitFor(() => expect(state().phase).toBe('final'));
+  });
+});
+
+describe('spokenWord', () => {
+  const answered = {
+    correct: true,
+    correctAnswer: 'a',
+    word: 'reckon',
+    translation: 'achar',
+    explanation: '',
+    matchResults: null,
+  };
+
+  it('plays the word being triaged', () => {
+    useQuiz.setState({
+      phase: 'triage',
+      triageIndex: 1,
+      triage: [
+        { senseId: 1, word: 'wary', pos: 'adj', cefr: 'B2', translation: 't', sentence: '' },
+        { senseId: 2, word: 'knack', pos: 'noun', cefr: 'C1', translation: 't', sentence: '' },
+      ],
+    });
+    expect(spokenWord(state())).toBe('knack');
+  });
+
+  it('plays the word written in a question, and the word of the answer after it', async () => {
+    await startQuiz({
+      quizId: 9,
+      questions: [
+        { ...question(1), spoken: 'wary' },
+        { ...question(2), type: 'cloze' },
+      ],
+      total: 2,
+    });
+    expect(spokenWord(state())).toBe('wary');
+    useQuiz.setState({ index: 1 });
+    expect(spokenWord(state())).toBeNull();
+    useQuiz.setState({ result: answered });
+    expect(spokenWord(state())).toBe('reckon');
+  });
+
+  it('plays nothing in a match or out of the questions', async () => {
+    await startQuiz({
+      quizId: 10,
+      questions: [{ ...question(1), type: 'match', matchWords: ['a', 'b'] }],
+      total: 1,
+    });
+    useQuiz.setState({ result: answered });
+    expect(spokenWord(state())).toBeNull();
+    useQuiz.setState({ phase: 'summary' });
+    expect(spokenWord(state())).toBeNull();
   });
 });
