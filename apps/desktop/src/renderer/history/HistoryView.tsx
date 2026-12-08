@@ -11,6 +11,7 @@ import {
   formatSessionMeta,
   sessionGroupLabel,
 } from '@legendary/core';
+import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_70px_90px_60px_120px] gap-3';
@@ -180,11 +181,16 @@ export function HistoryView(props: HistoryViewProps) {
             <div
               key={word.senseId}
               data-testid={`history-row-${word.lemma}`}
-              className={`${COLUMNS} h-[38px] items-center rounded-[7px] px-2.5 ${index % 2 ? '' : 'bg-white/2.5'}`}
+              className={`${COLUMNS} group h-[38px] items-center rounded-[7px] px-2.5 ${index % 2 ? '' : 'bg-white/2.5'}`}
             >
               <span className="flex items-center gap-1.5 font-semibold">
                 {word.lemma}
                 <span className="text-[10px] text-white/50">{word.saved ? '★' : ''}</span>
+                <SpeakButton
+                  lemma={word.lemma}
+                  size={13}
+                  className="-my-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                />
               </span>
               <span className="truncate text-accent">{word.translation}</span>
               <span className="text-right text-white/70 tabular-nums">×{word.seen}</span>

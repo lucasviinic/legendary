@@ -1,5 +1,6 @@
 import type { QuizSummary } from '@legendary/contracts';
 import { formatElapsed } from '@legendary/core';
+import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 
 const MINUTES_PER_QUESTION = 0.4;
@@ -51,12 +52,18 @@ export function SummaryView({
           {summary.words.map((word) => {
             const on = !excluded.has(word.senseId);
             return (
-              <button
+              <div
                 key={word.senseId}
                 role="checkbox"
                 aria-checked={on}
+                tabIndex={0}
                 onClick={() => onToggle?.(word.senseId)}
-                className="flex items-center gap-2.5 rounded-[10px] border border-white/8 bg-white/5 px-3 py-[9px] text-left"
+                onKeyDown={(event) => {
+                  if (event.key !== ' ' || event.target !== event.currentTarget) return;
+                  event.preventDefault();
+                  onToggle?.(word.senseId);
+                }}
+                className="flex cursor-default items-center gap-2.5 rounded-[10px] border border-white/8 bg-white/5 px-3 py-[9px] text-left"
                 style={{ opacity: on ? 1 : 0.5 }}
               >
                 <span
@@ -66,10 +73,13 @@ export function SummaryView({
                   {on ? '✓' : ''}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-semibold">{word.word}</span>
+                  <span className="flex items-center gap-1">
+                    <span className="font-semibold">{word.word}</span>
+                    <SpeakButton lemma={word.word} size={13} className="-my-1" />
+                  </span>
                   <span className="truncate text-[12px] text-accent">{word.translation}</span>
                 </span>
-              </button>
+              </div>
             );
           })}
         </div>
