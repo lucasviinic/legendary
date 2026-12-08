@@ -112,6 +112,7 @@ async function bootstrap() {
     now,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     emit: (ready) => broadcast('pronunciation:ready', ready),
+    progress: (progress) => broadcast('pronunciation:progress', progress),
   });
   protocol.handle(PRONUNCIATION_SCHEME, (request) =>
     servePronunciation(request.url, (lemma) => pronunciations.fileFor(lemma)),
@@ -274,6 +275,7 @@ async function bootstrap() {
     'pronunciation:get': ({ lemmas }) => ({ ready: pronunciations.ready(lemmas) }),
     'history:list': () => history.list(),
     'history:words': (request) => history.words(request),
+    'pronunciation:fill': (request) => pronunciations.fill(history.lemmas(request)),
     'settings:get': () => settingsView(),
     'settings:set': (patch) => {
       settings.update(patch);

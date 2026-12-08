@@ -29,8 +29,15 @@ export class TemporaryError extends Error {
   constructor(
     message: string,
     readonly retryAfterMs: number | null = null,
+    readonly status: number | null = null,
   ) {
     super(message);
+  }
+}
+
+export class UnavailableError extends Error {
+  constructor(readonly status: number) {
+    super(`O Wikimedia respondeu ${status}.`);
   }
 }
 
@@ -192,10 +199,14 @@ export class WiktionaryClient implements PronunciationClient {
       throw new TemporaryError(error instanceof Error ? error.message : 'Falha de rede.');
     }
     if (!response.ok) {
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        throw new UnavailableError(response.status);
+      }
       const seconds = Number(response.headers.get('retry-after'));
       throw new TemporaryError(
         `O Wikimedia respondeu ${response.status}.`,
         Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null,
+        response.status,
       );
     }
     return response;

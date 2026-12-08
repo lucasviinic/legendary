@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, lte, sql, type SQL } from 'drizzle-orm';
-import type { HistoryWord, HistoryWordsRequest } from '@legendary/contracts';
+import type { HistoryWord, HistoryWordsRequest, PronunciationFill } from '@legendary/contracts';
 import {
   quizQuestions,
   quizzes,
@@ -23,7 +23,7 @@ export function historyRepository(db: Db) {
     sql<number>`(select count(*) from ${quizQuestions} join ${quizzes} on ${quizzes.id} = ${quizQuestions.quizId}
       where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} = 1 ${answeredWhere(sessionId)})`;
 
-  function conditions(request: HistoryWordsRequest, endOfToday: number): SQL[] {
+  function conditions(request: PronunciationFill, endOfToday: number): SQL[] {
     const { scope, filter, search } = request;
     const sessionId = scope.kind === 'session' ? scope.sessionId : null;
     const list: SQL[] = [];
@@ -94,6 +94,20 @@ export function historyRepository(db: Db) {
           saved: savedAt !== null,
         })),
       };
+    },
+
+    lemmas(request: PronunciationFill, endOfToday: number): string[] {
+      return db
+        .select({ lemma: wordSenses.lemma })
+        .from(wordSenses)
+        .innerJoin(sessionWords, eq(sessionWords.senseId, wordSenses.id))
+        .leftJoin(savedWords, eq(savedWords.senseId, wordSenses.id))
+        .leftJoin(reviews, eq(reviews.senseId, wordSenses.id))
+        .where(and(...conditions(request, endOfToday)))
+        .groupBy(wordSenses.id)
+        .orderBy(asc(sql`min(${sessionWords.firstSeenAt})`), asc(wordSenses.id))
+        .all()
+        .map((row) => row.lemma);
     },
 
     counts(endOfToday: number) {

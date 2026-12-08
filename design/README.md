@@ -12,5 +12,6 @@ Toda mudança de UI deve ser conferida contra o mockup. O Claude Design standalo
 
 Para regenerar os PNGs a partir desta cópia: `pnpm --filter desktop design:capture`.
 
-2a, 1f, 1g (no resultado), 1h, 1i e 1j ganharam o botão de pronúncia em 2026-12-08. Essa mudança está
-só nesta cópia: ainda não foi enviada ao projeto do Claude Design.
+2a, 1f, 1g (no resultado), 1h, 1i e 1j ganharam o botão de pronúncia em 2026-12-08, e o 1j ganhou
+também o botão "Baixar áudios" no cabeçalho. Essas mudanças estão só nesta cópia: ainda não foram
+enviadas ao projeto do Claude Design.

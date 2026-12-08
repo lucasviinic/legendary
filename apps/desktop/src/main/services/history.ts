@@ -1,4 +1,9 @@
-import type { HistoryList, HistoryWords, HistoryWordsRequest } from '@legendary/contracts';
+import type {
+  HistoryList,
+  HistoryWords,
+  HistoryWordsRequest,
+  PronunciationFill,
+} from '@legendary/contracts';
 import type { Repositories } from '../db/repositories';
 
 export class HistoryService {
@@ -28,6 +33,10 @@ export class HistoryService {
 
   words(request: HistoryWordsRequest): HistoryWords {
     return this.deps.repos.history.words(request, this.endOfToday());
+  }
+
+  lemmas(request: PronunciationFill): string[] {
+    return [...new Set(this.deps.repos.history.lemmas(request, this.endOfToday()))];
   }
 
   private endOfToday(): number {

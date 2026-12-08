@@ -65,8 +65,11 @@ downloads. Com o contato, o limite sobe para 200 pedidos por minuto.
 - **`download(url)`** baixa o arquivo e devolve os bytes.
 - **Formatos aceitos:** Ogg, WAV, MP3, FLAC e WebM, que o Chromium toca. Um arquivo de outro tipo, ou
   acima de 1 MB, conta como sem gravação.
-- **Erros:** falha de rede, timeout de 15 s, `429` ou `5xx` lançam um erro que a fila trata como
-  temporário. Uma página que não existe conta como sem gravação.
+- **Erros:**
+  - falha de rede, timeout de 15 s, `429` ou `5xx` lançam `TemporaryError`, com o status quando há
+    um;
+  - os outros `4xx`, como `404` e `403`, lançam `UnavailableError`: o problema é daquele arquivo;
+  - uma página que não existe conta como sem gravação.
 
 ## 3. Fila
 
@@ -75,6 +78,9 @@ downloads. Com o contato, o limite sobe para 200 pedidos por minuto.
 - **Entrada:**
   - `request(lemma)`, chamado quando `senses.insert` grava uma palavra nova, seja capturada na
     sessão ou buscada. Entra com prioridade alta;
+  - `fill(lemmas)`, chamado pelo botão "Baixar áudios" do Histórico com as palavras da lista aberta,
+    na ordem da lista. Entram depois das de prioridade alta e antes das da abertura do app. Um novo
+    `fill` troca a lista anterior, cujas palavras voltam para a prioridade baixa;
   - na abertura do app, entram com prioridade baixa:
     - os lemas de `word_senses` sem registro em `pronunciations`;
     - os `missing` consultados há mais de 30 dias;
@@ -82,16 +88,26 @@ downloads. Com o contato, o limite sobe para 200 pedidos por minuto.
   - Um lema que já está na fila ou já tem registro válido não entra de novo.
 - **Ritmo:**
   - uma chamada ao Wikimedia por vez, como a política da API pede;
-  - um lote de até 25 lemas, os de prioridade alta primeiro;
-  - depois do `lookup`, os downloads um a um, com 400 ms entre chamadas, abaixo dos 200 pedidos
-    por minuto.
+  - um lote de até 25 lemas: primeiro os de prioridade alta, depois os do `fill`, depois os da
+    abertura;
+  - depois do `lookup`, os downloads um a um, com 1 s entre chamadas. Com 400 ms, o servidor de
+    arquivos respondia 429 com `Retry-After: 11` a cada uns 15 downloads.
 - **Resultado:**
   - com gravação, o arquivo é gravado em `userData/pronunciations/<sha1 do lema>.<extensão>`, primeiro
     num arquivo temporário e depois renomeado. O registro fica `ready`, e o evento
     `pronunciation:ready` avisa as janelas;
   - sem gravação, o registro fica `missing`.
-- **Falha temporária:** o lote volta para a frente da fila e a fila espera 2 s, dobrando até 10 min a
+- **Falha no `lookup`:** o lote volta para a frente da fila e a fila espera 2 s, dobrando até 10 min a
   cada falha seguida. Com `Retry-After`, espera o que ele pede. Um sucesso zera a espera.
+- **Falha no download:** a fila não refaz o `lookup` do lote.
+  - `429` ou `503`: espera como acima e tenta a mesma palavra de novo, quantas vezes for preciso;
+  - falha de rede ou outro `5xx`: espera e tenta de novo; na terceira falha da mesma palavra, ela fica
+    `missing` e a fila segue;
+  - `UnavailableError`, ou erro ao gravar o arquivo: a palavra fica `missing` na hora e a fila segue.
+  Uma palavra `missing` é consultada de novo depois de 30 dias.
+- **Progresso do `fill`:** o evento `pronunciation:progress` leva `{ total, done, waiting }`: as
+  palavras da lista, quantas já foram verificadas e se a fila está esperando o Wikimedia. Ele sai no
+  `fill`, a cada palavra da lista verificada e quando a espera começa e acaba.
 - **Fim:** ao fechar o app, a fila para. O que estava pendente volta na próxima abertura.
 
 ## 4. Banco
@@ -159,6 +175,17 @@ A gravação é por lema e não é apagada junto com a sessão.
   `<button>`, que não pode conter outro botão, e passa a ser um elemento com `role="checkbox"`, que
   continua focável e alterna com Espaço.
 - **Histórico (1j):** depois da estrela, só com o mouse sobre a linha ou com foco nela.
+
+### Botão "Baixar áudios" no Histórico (1j)
+
+- Fica no cabeçalho da lista aberta, à esquerda de "Refazer quiz", em "Todas as palavras",
+  "Salvas", "Para revisar hoje" e em cada sessão, com o filtro e a busca aplicados.
+- O clique chama `pronunciation:fill` com `{ scope, filter, search }`. O main pega os lemas da lista,
+  sem o limite de 500 linhas, e os passa à fila com `fill`.
+- Enquanto a fila trabalha na lista, o botão vira "Áudios: 120 de 412", com uma barrinha. Se a fila
+  está esperando, o texto ganha "· aguardando o Wikimedia". No fim, mostra "Áudios prontos" por 4 s e
+  volta a ser o botão.
+- Em outra lista, o botão aparece normal. Uma lista sem palavras não mostra o botão.
 
 ### Tecla P
 
