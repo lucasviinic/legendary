@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeTheme } from 'electron';
+import { app, BrowserWindow, nativeTheme, protocol } from 'electron';
 import type {
   CaptionEvent,
   CaptionTrack,
@@ -25,6 +25,10 @@ import { openDatabase } from './db/client';
 import { createRepositories } from './db/repositories';
 import { broadcast, registerHandlers } from './ipc/handlers';
 import { migrationsDir, resourcesDir } from './paths';
+import { WiktionaryClient } from './pronunciation/client';
+import { E2E_MISSING_PRONUNCIATIONS, FakePronunciationClient } from './pronunciation/fakes';
+import { PRONUNCIATION_SCHEME, servePronunciation } from './pronunciation/protocol';
+import { PronunciationService } from './pronunciation/service';
 import { HistoryService } from './services/history';
 import { loadLexicon } from './services/lexicon';
 import { QuizService } from './services/quiz';
@@ -99,6 +103,20 @@ async function bootstrap() {
   }
 
   const now = () => Date.now();
+  const pronunciations = new PronunciationService({
+    repo: repos.pronunciations,
+    client: isE2E
+      ? new FakePronunciationClient(E2E_MISSING_PRONUNCIATIONS)
+      : new WiktionaryClient({ userAgent: `Legendary/${app.getVersion()}` }),
+    dir: join(userData, 'pronunciations'),
+    now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    emit: (ready) => broadcast('pronunciation:ready', ready),
+  });
+  protocol.handle(PRONUNCIATION_SCHEME, (request) =>
+    servePronunciation(request.url, (lemma) => pronunciations.fileFor(lemma)),
+  );
+
   const lexicon = loadLexicon(resourcesDir());
   const vocabulary = new VocabularyService({
     repos,
@@ -114,6 +132,7 @@ async function bootstrap() {
       cardSeen: (card) => broadcast('vocab:card-seen', card),
       cardRemove: (lemma) => broadcast('vocab:card-remove', { lemma }),
       highlight: (text, surfaces) => source.sendHighlight(text, surfaces),
+      newSense: (lemma) => pronunciations.request(lemma),
     },
   });
 
@@ -252,6 +271,7 @@ async function bootstrap() {
     'quiz:answer': ({ questionId, answer }) => quiz.answer(questionId, answer),
     'quiz:finish': ({ quizId }) => quiz.finish(quizId),
     'quiz:open': ({ sessionId }) => openQuizWindow(sessionId),
+    'pronunciation:get': ({ lemmas }) => ({ ready: pronunciations.ready(lemmas) }),
     'history:list': () => history.list(),
     'history:words': (request) => history.words(request),
     'settings:get': () => settingsView(),
@@ -297,11 +317,13 @@ async function bootstrap() {
   menu.create();
   searchBar.create();
   tray = new AppTray(join(resourcesDir(), 'icons'), (bounds) => menu.toggle(bounds));
+  pronunciations.start();
 
   const ticker = setInterval(() => session.tick(), STATUS_TICK_MS);
   app.on('will-quit', () => {
     clearInterval(ticker);
     spotify.stop();
+    pronunciations.stop();
     void source.stop();
     close();
   });
@@ -310,6 +332,9 @@ async function bootstrap() {
 }
 
 configurePaths();
+protocol.registerSchemesAsPrivileged([
+  { scheme: PRONUNCIATION_SCHEME, privileges: { standard: true, secure: true, stream: true } },
+]);
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();

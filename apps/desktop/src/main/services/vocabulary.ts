@@ -85,6 +85,7 @@ export interface VocabularyEmitter {
   cardSeen(card: WordCard): void;
   cardRemove(lemma: string): void;
   highlight(text: string, surfaces: string[]): void;
+  newSense(lemma: string): void;
 }
 
 export interface VocabularyDeps {
@@ -613,6 +614,7 @@ export class VocabularyService {
       provider: this.deps.getProvider()?.name ?? 'unknown',
     });
     this.createdSenses.add(sense.id);
+    this.deps.emit.newSense(request.lemma);
     const key = wordKey(request.lemma, request.pos);
     const entry = this.entries.get(key);
     if (entry?.shownAt == null) return;

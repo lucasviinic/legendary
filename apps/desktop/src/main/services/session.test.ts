@@ -165,6 +165,15 @@ describe('cards', () => {
     expect(h.repos.senses.findByLemmaPos('reckon', 'verb')).toMatchObject({ provider: 'gemini' });
   });
 
+  it('asks for the pronunciation of each new word it stores, once', async () => {
+    h.session.handleCaption(caption('I reckon so.'));
+    await settle();
+    expect(h.events.newSenses).toEqual(['reckon']);
+    h.session.handleCaption(caption('I reckon again.'));
+    await settle();
+    expect(h.events.newSenses).toEqual(['reckon']);
+  });
+
   it('does not call the AI for a cached word', async () => {
     h.session.handleCaption(caption('I reckon so.'));
     await settle();

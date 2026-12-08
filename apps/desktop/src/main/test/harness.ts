@@ -92,6 +92,7 @@ export function createHarness(
     statuses: [] as import('@legendary/contracts').SessionStatus[],
     quizQuestions: [] as { quizId: number; question: QuizQuestionView }[],
     quizComplete: [] as { quizId: number; total: number }[],
+    newSenses: [] as string[],
   };
 
   const vocabulary = new VocabularyService({
@@ -108,6 +109,7 @@ export function createHarness(
       cardSeen: (card) => events.seen.push(card),
       cardRemove: (lemma) => events.removed.push(lemma),
       highlight: (text, surfaces) => events.highlights.push({ text, surfaces }),
+      newSense: (lemma) => events.newSenses.push(lemma),
     },
   });
 

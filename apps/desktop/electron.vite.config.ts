@@ -8,9 +8,9 @@ const PAGES = ['overlay', 'quiz', 'history', 'settings', 'menu', 'search'];
 
 function contentSecurityPolicy(): Plugin {
   const production =
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' pronunciation:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   const development =
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://localhost:*; object-src 'none'";
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' pronunciation:; connect-src 'self' ws://localhost:*; object-src 'none'";
   return {
     name: 'legendary-csp',
     transformIndexHtml: {
