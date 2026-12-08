@@ -110,3 +110,14 @@ export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   valueJson: text('value_json').notNull(),
 });
+
+const ACCENTS = ['us', 'uk', 'au', 'other'] as const;
+
+export const pronunciations = sqliteTable('pronunciations', {
+  lemma: text('lemma').primaryKey(),
+  status: text('status', { enum: ['ready', 'missing'] }).notNull(),
+  file: text('file'),
+  source: text('source'),
+  accent: text('accent', { enum: ACCENTS }),
+  checkedAt: integer('checked_at').notNull(),
+});
