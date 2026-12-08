@@ -1,6 +1,7 @@
 import type { HistoryFilter, HistoryList, HistoryScope, HistoryWords } from '@legendary/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared/api';
+import { audioFillState, listKey, type AudioFill } from './audio';
 import { HistoryView } from './HistoryView';
 
 const PAGE_SIZE = 500;
@@ -13,6 +14,7 @@ export function App() {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [search, setSearch] = useState('');
   const [words, setWords] = useState<HistoryWords>({ rows: [], total: 0 });
+  const [fill, setFill] = useState<AudioFill | null>(null);
 
   const apply = useCallback((next: HistoryList) => {
     setList(next);
@@ -44,7 +46,31 @@ export function App() {
     };
   }, [scope, filter, search, list]);
 
-  if (!scope) return <div className="h-full bg-surface" />;
+  useEffect(
+    () =>
+      api().on('pronunciation:progress', (progress) =>
+        setFill((current) => current && { ...current, progress }),
+      ),
+    [],
+  );
+
+  const audio = scope ? audioFillState(fill, listKey({ scope, filter, search })) : null;
+  const finished = audio?.kind === 'done';
+
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => setFill(null), 4_000);
+    return () => clearTimeout(timer);
+  }, [finished]);
+
+  if (!scope || !audio) return <div className="h-full bg-surface" />;
+
+  const startFill = () => {
+    const open = { scope, filter, search };
+    void api()
+      .invoke('pronunciation:fill', open)
+      .then((progress) => setFill({ key: listKey(open), progress }));
+  };
 
   return (
     <HistoryView
@@ -59,6 +85,8 @@ export function App() {
       onFilter={setFilter}
       onSearch={setSearch}
       onRetake={(sessionId) => void api().invoke('quiz:open', { sessionId })}
+      audio={audio}
+      onFill={startFill}
     />
   );
 }

@@ -22,6 +22,20 @@ const None = z.undefined();
 export const PronunciationReadySchema = z.object({ lemma: z.string(), accent: AccentSchema });
 export type PronunciationReady = z.infer<typeof PronunciationReadySchema>;
 
+export const PronunciationFillSchema = HistoryWordsRequestSchema.pick({
+  scope: true,
+  filter: true,
+  search: true,
+});
+export type PronunciationFill = z.infer<typeof PronunciationFillSchema>;
+
+export const PronunciationProgressSchema = z.object({
+  total: z.number().int().nonnegative(),
+  done: z.number().int().nonnegative(),
+  waiting: z.boolean(),
+});
+export type PronunciationProgress = z.infer<typeof PronunciationProgressSchema>;
+
 export const WindowNameSchema = z.enum(['history', 'settings', 'onboarding']);
 export type WindowName = z.infer<typeof WindowNameSchema>;
 
@@ -77,6 +91,10 @@ export const invokeChannels = {
     request: z.object({ lemmas: z.array(z.string().max(60)).max(200) }),
     response: z.object({ ready: z.array(PronunciationReadySchema) }),
   },
+  'pronunciation:fill': {
+    request: PronunciationFillSchema,
+    response: PronunciationProgressSchema,
+  },
 
   'history:list': { request: None, response: HistoryListSchema },
   'history:words': { request: HistoryWordsRequestSchema, response: HistoryWordsSchema },
@@ -110,6 +128,7 @@ export const eventChannels = {
   'quiz:question': z.object({ quizId: z.number().int(), question: QuizQuestionViewSchema }),
   'quiz:complete': z.object({ quizId: z.number().int(), total: z.number().int().nonnegative() }),
   'pronunciation:ready': PronunciationReadySchema,
+  'pronunciation:progress': PronunciationProgressSchema,
 } as const;
 
 export type InvokeChannel = keyof typeof invokeChannels;

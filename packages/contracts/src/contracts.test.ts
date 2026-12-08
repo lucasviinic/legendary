@@ -242,6 +242,17 @@ describe('IPC channels', () => {
     expect(response.parse({ words: ['reckon'] })).toEqual({ words: ['reckon'] });
   });
 
+  it('fills the pronunciations of the open list and reports the progress', () => {
+    const { request, response } = invokeChannels['pronunciation:fill'];
+    const list = { scope: { kind: 'saved' }, filter: 'all', search: '' };
+    expect(request.parse(list)).toEqual(list);
+    expect(() => request.parse({ ...list, search: 'x'.repeat(201) })).toThrow();
+    const progress = { total: 412, done: 120, waiting: false };
+    expect(response.parse(progress)).toEqual(progress);
+    expect(eventChannels['pronunciation:progress'].parse(progress)).toEqual(progress);
+    expect(() => response.parse({ ...progress, done: -1 })).toThrow();
+  });
+
   it('accepts a missing payload on channels without one', () => {
     expect(invokeChannels['session:stop'].request.parse(undefined)).toBeUndefined();
   });

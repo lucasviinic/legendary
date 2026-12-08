@@ -207,7 +207,9 @@ A speaker next to the word plays its pronunciation, in the triage, the quiz, the
 history, and P plays it from the keyboard. These are recordings made by people, from Wiktionary and
 Wikimedia Commons, with the American accent first. A queue of its own downloads them in the
 background, so a word only shows the speaker once its recording is on the Mac. In a question whose
-answer is the word itself, the speaker only appears after you answer.
+answer is the word itself, the speaker only appears after you answer. In the history, "Baixar
+áudios" moves the open list to the front of that queue and shows how far it got. A word whose
+recording fails to download is skipped and checked again in 30 days.
 
 <table>
   <tr>

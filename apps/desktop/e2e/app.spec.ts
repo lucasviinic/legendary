@@ -864,3 +864,19 @@ test('each new word gets its recording, played only where it gives no answer awa
   await closed;
   await invoke(menu, 'settings:set', { cardsAtOnce: 1 });
 });
+
+test('the history fills the recordings of the open list, then offers it again', async () => {
+  test.setTimeout(90_000);
+  const menu = await windowOf('menu');
+  await invoke(menu, 'window:open', { window: 'history' });
+  const history = await windowOf('history');
+  await history.getByRole('button', { name: /^Todas as palavras/ }).click();
+  const fill = history.getByTestId('audio-fill');
+  await expect(fill).toHaveText('Baixar áudios');
+  await fill.click();
+  await expect(fill).toHaveText('Áudios prontos', { timeout: 60_000 });
+  await expect(fill).toHaveText('Baixar áudios', { timeout: 10_000 });
+  const row = history.getByTestId('history-row-sulk');
+  await row.hover();
+  await expect(row.getByTestId('speak-sulk')).toBeVisible();
+});

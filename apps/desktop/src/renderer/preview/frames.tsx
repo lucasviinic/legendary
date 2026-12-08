@@ -605,6 +605,7 @@ export const FRAMES: Record<string, () => ReactNode> = {
         words={historyWords}
         total={historyWords.length}
         now={NOW}
+        audio={{ kind: 'idle' }}
       />
     </WindowFrame>
   ),

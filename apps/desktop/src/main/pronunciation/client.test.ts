@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TemporaryError, wikimediaUserAgent, WiktionaryClient, type Fetch } from './client';
+import {
+  TemporaryError,
+  UnavailableError,
+  wikimediaUserAgent,
+  WiktionaryClient,
+  type Fetch,
+} from './client';
 
 interface Reply {
   status: number;
@@ -167,12 +173,16 @@ describe('WiktionaryClient', () => {
   });
 
   it('treats network errors, server errors and API errors as temporary', async () => {
-    await expect(clientWith(new Error('offline')).client.lookup(['a'])).rejects.toBeInstanceOf(
-      TemporaryError,
-    );
+    await expect(clientWith(new Error('offline')).client.lookup(['a'])).rejects.toMatchObject({
+      status: null,
+    });
     await expect(clientWith(reply({}, 502)).client.lookup(['a'])).rejects.toMatchObject({
       retryAfterMs: null,
+      status: 502,
     });
+    await expect(clientWith(reply({}, 502)).client.lookup(['a'])).rejects.toBeInstanceOf(
+      TemporaryError,
+    );
     await expect(
       clientWith(reply({ error: { code: 'maxlag' } })).client.lookup(['a']),
     ).rejects.toBeInstanceOf(TemporaryError);
@@ -180,7 +190,10 @@ describe('WiktionaryClient', () => {
 
   it('reads Retry-After in seconds', async () => {
     const { client } = clientWith({ status: 429, body: {}, retryAfter: '30' });
-    await expect(client.lookup(['a'])).rejects.toMatchObject({ retryAfterMs: 30_000 });
+    await expect(client.lookup(['a'])).rejects.toMatchObject({
+      retryAfterMs: 30_000,
+      status: 429,
+    });
   });
 
   it('downloads the bytes of a file', async () => {
@@ -189,9 +202,16 @@ describe('WiktionaryClient', () => {
     await expect(client.download('https://upload.wikimedia.org/x/a.ogg')).resolves.toEqual(bytes);
     expect(fetch.mock.calls[0]![0]).toBe('https://upload.wikimedia.org/x/a.ogg');
     expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
-    await expect(clientWith(reply({}, 404)).client.download('x')).rejects.toBeInstanceOf(
-      TemporaryError,
-    );
+  });
+
+  it('says a file that is missing or forbidden is unavailable, not temporary', async () => {
+    for (const status of [403, 404, 410]) {
+      const failure = clientWith(reply({}, status)).client.download('x');
+      await expect(failure).rejects.toBeInstanceOf(UnavailableError);
+      await expect(clientWith(reply({}, status)).client.download('x')).rejects.toMatchObject({
+        status,
+      });
+    }
   });
 });
 

@@ -4,13 +4,19 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_MS } from '@legendary/core';
 import { createHarness } from '../test/harness';
-import { TemporaryError, type FoundRecording, type PronunciationClient } from './client';
+import {
+  TemporaryError,
+  UnavailableError,
+  type FoundRecording,
+  type PronunciationClient,
+} from './client';
 import { PronunciationService } from './service';
 
 let h: ReturnType<typeof createHarness>;
 let dir: string;
 let sleeps: number[];
 let ready: { lemma: string; accent: string }[];
+let progress: { total: number; done: number; waiting: boolean }[];
 
 const found = (lemma: string, accent: FoundRecording['accent'] = 'us'): FoundRecording => ({
   url: `https://upload.wikimedia.org/${lemma}.ogg`,
@@ -38,6 +44,7 @@ function service(client: PronunciationClient) {
     now: () => h.clock.now,
     sleep: async (ms) => void sleeps.push(ms),
     emit: (event) => ready.push(event),
+    progress: (event) => progress.push(event),
   });
 }
 
@@ -58,6 +65,7 @@ beforeEach(() => {
   dir = join(mkdtempSync(join(tmpdir(), 'legendary-pron-')), 'pronunciations');
   sleeps = [];
   ready = [];
+  progress = [];
 });
 
 afterEach(() => {
@@ -81,13 +89,101 @@ describe('PronunciationService', () => {
     });
   });
 
-  it('waits 400 ms after each call to Wikimedia', async () => {
+  it('waits 1 s after each call to Wikimedia', async () => {
     const pron = service(fakeClient({ wary: found('wary'), knack: found('knack'), hunch: null }));
     pron.request('wary');
     pron.request('hunch');
     pron.request('knack');
     await pron.idle();
-    expect(sleeps).toEqual([400, 400, 400]);
+    expect(sleeps).toEqual([1_000, 1_000, 1_000]);
+  });
+
+  it('marks a word whose file is unavailable as missing and goes on', async () => {
+    const client = fakeClient({ wary: found('wary'), knack: found('knack') });
+    client.download.mockRejectedValueOnce(new UnavailableError(404));
+    const pron = service(client);
+    pron.request('wary');
+    pron.request('knack');
+    await pron.idle();
+    expect(h.repos.pronunciations.get('wary')?.status).toBe('missing');
+    expect(ready.map(({ lemma }) => lemma)).toEqual(['knack']);
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual([]);
+  });
+
+  it('waits when Wikimedia asks and tries the same word again, without a new lookup', async () => {
+    const client = fakeClient({ wary: found('wary'), knack: found('knack') });
+    for (let i = 0; i < 5; i++) {
+      client.download.mockRejectedValueOnce(new TemporaryError('busy', 11_000, 429));
+    }
+    const pron = service(client);
+    pron.request('wary');
+    pron.request('knack');
+    await pron.idle();
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual(Array(5).fill(11_000));
+    expect(client.lookup).toHaveBeenCalledTimes(1);
+    expect(ready.map(({ lemma }) => lemma)).toEqual(['wary', 'knack']);
+  });
+
+  it('gives up on a word after three network failures and goes on', async () => {
+    const client = fakeClient({ wary: found('wary'), knack: found('knack') });
+    for (let i = 0; i < 3; i++)
+      client.download.mockRejectedValueOnce(new TemporaryError('offline'));
+    const pron = service(client);
+    pron.request('wary');
+    pron.request('knack');
+    await pron.idle();
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual([2_000, 4_000]);
+    expect(h.repos.pronunciations.get('wary')?.status).toBe('missing');
+    expect(ready.map(({ lemma }) => lemma)).toEqual(['knack']);
+  });
+
+  it('fills a list in its order, after the requested words and before the rest', async () => {
+    ['w0', 'w1', 'w2', 'w3', 'w4'].forEach(sense);
+    const client = fakeClient({});
+    const pron = service(client);
+    pron.start();
+    pron.fill(['w3', 'w1', 'w3']);
+    pron.request('urgent');
+    await pron.idle();
+    expect(client.lookup.mock.calls.map(([batch]) => batch)).toEqual([
+      ['urgent', 'w3', 'w1', 'w0', 'w2', 'w4'],
+    ]);
+  });
+
+  it('reports the progress of a fill, counting the words already checked', async () => {
+    h.repos.pronunciations.markMissing('hunch', h.clock.now);
+    const pron = service(fakeClient({ wary: found('wary'), knack: null }));
+    expect(pron.fill(['hunch', 'wary', 'knack'])).toEqual({ total: 3, done: 1, waiting: false });
+    await pron.idle();
+    expect(progress).toEqual([
+      { total: 3, done: 1, waiting: false },
+      { total: 3, done: 2, waiting: false },
+      { total: 3, done: 3, waiting: false },
+    ]);
+  });
+
+  it('says when a fill is waiting for Wikimedia', async () => {
+    const client = fakeClient({ wary: found('wary') });
+    client.download.mockRejectedValueOnce(new TemporaryError('busy', 11_000, 429));
+    const pron = service(client);
+    pron.fill(['wary']);
+    await pron.idle();
+    expect(progress).toEqual([
+      { total: 1, done: 0, waiting: false },
+      { total: 1, done: 0, waiting: true },
+      { total: 1, done: 0, waiting: false },
+      { total: 1, done: 1, waiting: false },
+    ]);
+  });
+
+  it('answers a fill of words already checked at once', async () => {
+    h.repos.pronunciations.markMissing('hunch', h.clock.now);
+    const client = fakeClient({});
+    const pron = service(client);
+    expect(pron.fill(['hunch'])).toEqual({ total: 1, done: 1, waiting: false });
+    expect(pron.fill([])).toEqual({ total: 0, done: 0, waiting: false });
+    await pron.idle();
+    expect(client.lookup).not.toHaveBeenCalled();
   });
 
   it('marks a word without a recording as missing', async () => {
@@ -147,12 +243,12 @@ describe('PronunciationService', () => {
     const pron = service(client);
     pron.request('wary');
     await pron.idle();
-    expect(sleeps.filter((ms) => ms !== 400)).toEqual([2_000, 4_000, 30_000]);
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual([2_000, 4_000, 30_000]);
     expect(ready).toEqual([{ lemma: 'wary', accent: 'us' }]);
     client.lookup.mockRejectedValueOnce(new Error('offline'));
     pron.request('knack');
     await pron.idle();
-    expect(sleeps.filter((ms) => ms !== 400)).toEqual([2_000, 4_000, 30_000, 2_000]);
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual([2_000, 4_000, 30_000, 2_000]);
   });
 
   it('never waits more than 10 minutes', async () => {
@@ -164,7 +260,7 @@ describe('PronunciationService', () => {
     expect(Math.max(...sleeps)).toBe(600_000);
   });
 
-  it('keeps the words already saved when a later download fails', async () => {
+  it('tries a download again after a network error, keeping the words already saved', async () => {
     const client = fakeClient({ wary: found('wary'), knack: found('knack') });
     client.download
       .mockImplementationOnce(async () => new Uint8Array([1]))
@@ -173,10 +269,8 @@ describe('PronunciationService', () => {
     pron.request('wary');
     pron.request('knack');
     await pron.idle();
-    expect(client.lookup.mock.calls.map(([batch]) => batch)).toEqual([
-      ['wary', 'knack'],
-      ['knack'],
-    ]);
+    expect(client.lookup.mock.calls.map(([batch]) => batch)).toEqual([['wary', 'knack']]);
+    expect(sleeps.filter((ms) => ms !== 1_000)).toEqual([2_000]);
     expect(ready.map(({ lemma }) => lemma)).toEqual(['wary', 'knack']);
   });
 

@@ -174,6 +174,15 @@ describe('history words', () => {
     expect(lemmas(h.history.words({ ...request, filter: 'wrong' }))).toEqual(['grumpy']);
   });
 
+  it('gives every lemma of the open list once, in the order of the list', () => {
+    addWord('reckon', 'C1', 1);
+    const list = { scope: { kind: 'all' }, filter: 'all', search: '' } as const;
+    expect(h.history.lemmas(list)).toEqual(['reckon', 'wary', 'grumpy']);
+    expect(h.history.lemmas({ ...list, search: 'wAr' })).toEqual(['wary']);
+    h.repos.saved.toggle(sense.grumpy!, h.clock.now);
+    expect(h.history.lemmas({ ...list, scope: { kind: 'saved' } })).toEqual(['grumpy']);
+  });
+
   it('filters by level', () => {
     expect(lemmas(h.history.words({ ...request, filter: 'C1' }))).toEqual(['wary']);
   });

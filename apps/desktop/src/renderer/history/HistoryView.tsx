@@ -11,7 +11,9 @@ import {
   formatSessionMeta,
   sessionGroupLabel,
 } from '@legendary/core';
+import { audioFillText, type AudioFillState } from './audio';
 import { SpeakButton } from '../shared/SpeakButton';
+import { SpeakerIcon } from '../shared/SpeakerIcon';
 import { TrafficLights } from '../shared/TrafficLights';
 
 const COLUMNS = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_70px_90px_60px_120px] gap-3';
@@ -60,6 +62,38 @@ function hitsText(word: HistoryWord) {
   return word.answered === 0 ? '—' : `${word.correct}/${word.answered}`;
 }
 
+function AudioFillControl({ state, onFill }: { state: AudioFillState; onFill?: () => void }) {
+  if (state.kind === 'idle') {
+    return (
+      <button
+        data-testid="audio-fill"
+        onClick={onFill}
+        className="box-border flex h-[30px] items-center gap-1.5 rounded-lg border border-white/12 px-3 font-medium text-white/80 hover:bg-white/6"
+      >
+        <SpeakerIcon size={14} />
+        {audioFillText(state)}
+      </button>
+    );
+  }
+  return (
+    <span
+      role="status"
+      data-testid="audio-fill"
+      className="flex h-[30px] items-center gap-2 px-1 text-[12.5px] text-white/60 tabular-nums"
+    >
+      {state.kind === 'running' && (
+        <span className="h-1 w-14 overflow-hidden rounded-full bg-white/10">
+          <span
+            className="block h-full rounded-full bg-accent"
+            style={{ width: `${(state.done / Math.max(state.total, 1)) * 100}%` }}
+          />
+        </span>
+      )}
+      {audioFillText(state)}
+    </span>
+  );
+}
+
 const SCOPE_TITLES = { all: 'Todas as palavras', saved: 'Salvas', due: 'Para revisar hoje' };
 
 export interface HistoryViewProps {
@@ -74,6 +108,8 @@ export interface HistoryViewProps {
   onFilter?: (filter: HistoryFilter) => void;
   onSearch?: (search: string) => void;
   onRetake?: (sessionId: number) => void;
+  audio?: AudioFillState;
+  onFill?: () => void;
 }
 
 export function HistoryView(props: HistoryViewProps) {
@@ -137,14 +173,19 @@ export function HistoryView(props: HistoryViewProps) {
                 : `${total} ${total === 1 ? 'palavra' : 'palavras'}`}
             </span>
           </div>
-          {selected && (
-            <button
-              onClick={() => props.onRetake?.(selected.id)}
-              className="flex h-[30px] items-center rounded-lg bg-white/10 px-3.5 font-medium hover:bg-white/16"
-            >
-              Refazer quiz
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {props.audio && words.length > 0 && (
+              <AudioFillControl state={props.audio} onFill={props.onFill} />
+            )}
+            {selected && (
+              <button
+                onClick={() => props.onRetake?.(selected.id)}
+                className="flex h-[30px] items-center rounded-lg bg-white/10 px-3.5 font-medium hover:bg-white/16"
+              >
+                Refazer quiz
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-2 px-7 pb-3.5">
           <input
