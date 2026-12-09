@@ -21,6 +21,7 @@ setup: ## Instala dependências, hooks e compila módulos nativos
 	$(MAKE) rebuild
 
 dev: ## Roda o app Electron com hot reload
+	@node apps/desktop/scripts/dev-banner.mjs
 	$(PNPM) --filter desktop dev
 
 dev-ext: ## Roda a extensão em modo dev (abre o Chrome com ela carregada)

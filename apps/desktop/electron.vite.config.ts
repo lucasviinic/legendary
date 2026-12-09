@@ -22,11 +22,13 @@ function contentSecurityPolicy(): Plugin {
 
 export default defineConfig({
   main: {
+    clearScreen: false,
     build: {
       rollupOptions: { input: { index: resolve('src/main/index.ts') } },
     },
   },
   preload: {
+    clearScreen: false,
     build: {
       rollupOptions: {
         input: { index: resolve('src/preload/index.ts') },
@@ -35,6 +37,7 @@ export default defineConfig({
     },
   },
   renderer: {
+    clearScreen: false,
     root: 'src/renderer',
     plugins: [react(), tailwindcss(), contentSecurityPolicy()],
     build: {
