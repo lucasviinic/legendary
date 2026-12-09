@@ -1,4 +1,4 @@
-import type { Provider } from '@legendary/contracts';
+import type { Provider } from '@melro/contracts';
 
 export interface SecretStore {
   get(provider: Provider): string | null;

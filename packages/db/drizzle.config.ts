@@ -3,8 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'drizzle-kit';
 
-const url =
-  process.env.LEGENDARY_DB ?? join(homedir(), 'Library/Application Support/Legendary/legendary.db');
+const url = process.env.MELRO_DB ?? join(homedir(), 'Library/Application Support/Melro/melro.db');
 mkdirSync(dirname(url), { recursive: true });
 
 export default defineConfig({

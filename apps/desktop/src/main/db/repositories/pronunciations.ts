@@ -1,5 +1,5 @@
-import type { Accent } from '@legendary/contracts';
-import { pronunciations, wordSenses } from '@legendary/db';
+import type { Accent } from '@melro/contracts';
+import { pronunciations, wordSenses } from '@melro/db';
 import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { Db } from '../client';
 

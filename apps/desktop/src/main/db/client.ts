@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import * as schema from '@legendary/db';
+import * as schema from '@melro/db';
 
 export type Db = BetterSQLite3Database<typeof schema>;
 

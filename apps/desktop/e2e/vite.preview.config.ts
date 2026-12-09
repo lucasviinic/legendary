@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const noCsp = (): Plugin => ({
-  name: 'legendary-preview-csp',
+  name: 'melro-preview-csp',
   transformIndexHtml: {
     order: 'pre',
     handler: (html) => html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, ''),

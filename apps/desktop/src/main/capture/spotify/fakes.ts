@@ -1,4 +1,4 @@
-import { parseLrc, type LrcLine } from '@legendary/core';
+import { parseLrc, type LrcLine } from '@melro/core';
 import type { LyricsClient, LyricsQuery } from './lyrics';
 import type { SpotifyPlayer, SpotifyState } from './player';
 

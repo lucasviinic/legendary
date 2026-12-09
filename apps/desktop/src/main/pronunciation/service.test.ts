@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DAY_MS } from '@legendary/core';
+import { DAY_MS } from '@melro/core';
 import { createHarness } from '../test/harness';
 import {
   TemporaryError,
@@ -62,7 +62,7 @@ const sense = (lemma: string) =>
 
 beforeEach(() => {
   h = createHarness();
-  dir = join(mkdtempSync(join(tmpdir(), 'legendary-pron-')), 'pronunciations');
+  dir = join(mkdtempSync(join(tmpdir(), 'melro-pron-')), 'pronunciations');
   sleeps = [];
   ready = [];
   progress = [];

@@ -1,13 +1,6 @@
 import { and, asc, count, desc, eq, lte, sql, type SQL } from 'drizzle-orm';
-import type { HistoryWord, HistoryWordsRequest, PronunciationFill } from '@legendary/contracts';
-import {
-  quizQuestions,
-  quizzes,
-  reviews,
-  savedWords,
-  sessionWords,
-  wordSenses,
-} from '@legendary/db';
+import type { HistoryWord, HistoryWordsRequest, PronunciationFill } from '@melro/contracts';
+import { quizQuestions, quizzes, reviews, savedWords, sessionWords, wordSenses } from '@melro/db';
 import type { Db } from '../client';
 
 const LEVELS = new Set(['B1', 'B2', 'C1']);

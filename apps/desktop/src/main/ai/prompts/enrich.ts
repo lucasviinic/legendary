@@ -1,4 +1,4 @@
-import type { EnrichRequestWord, Level } from '@legendary/contracts';
+import type { EnrichRequestWord, Level } from '@melro/contracts';
 
 const system = (
   level: Level,

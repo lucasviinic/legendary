@@ -4,7 +4,7 @@
 > para executar este plano tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
 **Goal:** nova origem "Spotify" que transforma cada verso cantado no app do Spotify para Mac numa
-legenda do Legendary, com uma sessão por música.
+legenda do Melro, com uma sessão por música.
 
 **Architecture:** um `SpotifySource` no main lê o Spotify por AppleScript a cada segundo, busca a
 letra sincronizada no LRCLIB e emite `song`, `track`, `caption` e `notice`. O `SessionService` abre e
@@ -22,8 +22,8 @@ fecha uma sessão por música e repassa os versos ao vocabulário, que já faz o
 - Textos da interface em português, iguais ao spec: "Spotify", "letras sincronizadas",
   "Abra o Spotify e dê play", "esperando…", "Libere o controle do Spotify", "Ajustes › Automação",
   "Música sem letra em inglês", "esperando a próxima".
-- `User-Agent` do LRCLIB: `Legendary/<versão do app>`, sem dado pessoal.
-- Toda mudança de tela passa primeiro pelo mockup (`design/Legendary Mockups.dc.html` e o projeto do
+- `User-Agent` do LRCLIB: `Melro/<versão do app>`, sem dado pessoal.
+- Toda mudança de tela passa primeiro pelo mockup (`design/Melro Mockups.dc.html` e o projeto do
   Claude Design) e termina com `make test-visual` e uma olhada na janela real.
 - Testes do desktop: `node scripts/vitest-electron.mjs run <arquivo>` dentro de `apps/desktop`.
   Testes dos pacotes: `npx vitest run <arquivo>` dentro do pacote.
@@ -181,9 +181,9 @@ git commit -m "feat(contracts): add spotify as a source, an origin and its notic
 
 **Interfaces:**
 - Produces: `interface LrcLine { at: number; text: string }` e
-  `parseLrc(lrc: string): LrcLine[]` em `@legendary/core`;
+  `parseLrc(lrc: string): LrcLine[]` em `@melro/core`;
   `isMostlyEnglish(lines: readonly string[], ranks: ReadonlyMap<string, number>): boolean` em
-  `@legendary/core/pipeline`.
+  `@melro/core/pipeline`.
 
 - [ ] **Step 1: testes que falham**
 
@@ -625,7 +625,7 @@ function clientWith(...replies: (ReturnType<typeof reply> | Error)[]) {
     if (next instanceof Error) throw next;
     return next;
   });
-  return { client: new LrclibClient({ userAgent: 'Legendary/1.0', fetch }), fetch };
+  return { client: new LrclibClient({ userAgent: 'Melro/1.0', fetch }), fetch };
 }
 
 describe('LrclibClient', () => {
@@ -639,7 +639,7 @@ describe('LrclibClient', () => {
     expect(url).toBe(
       'https://lrclib.net/api/get?track_name=Man+I+Need&artist_name=Olivia+Dean&album_name=Man+I+Need&duration=182',
     );
-    expect(init.headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(init.headers).toEqual({ 'User-Agent': 'Melro/1.0' });
   });
 
   it('searches when the exact track has no synced lyrics, and keeps the closest duration', async () => {
@@ -711,7 +711,7 @@ Expected: FAIL, `./lyrics` não existe e `FakeLyricsClient` não é exportado.
 `apps/desktop/src/main/capture/spotify/lyrics.ts`:
 
 ```ts
-import { parseLrc, type LrcLine } from '@legendary/core';
+import { parseLrc, type LrcLine } from '@melro/core';
 
 export interface LyricsQuery {
   id: string;
@@ -802,7 +802,7 @@ export class LrclibClient implements LyricsClient {
 ```
 
 Em `apps/desktop/src/main/capture/spotify/fakes.ts`, acrescente os imports
-`import { parseLrc, type LrcLine } from '@legendary/core';` e
+`import { parseLrc, type LrcLine } from '@melro/core';` e
 `import type { LyricsClient, LyricsQuery } from './lyrics';` e, no fim:
 
 ```ts
@@ -863,7 +863,7 @@ Eventos: `song` → `{ id: string; title: string }`; `track` → `CaptionTrack`;
 
 ```ts
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CaptionEvent, CaptionTrack } from '@legendary/contracts';
+import type { CaptionEvent, CaptionTrack } from '@melro/contracts';
 import { FakeLyricsClient, FakeSpotifyPlayer } from './fakes';
 import type { SpotifyState } from './player';
 import { SpotifySource } from './source';
@@ -1042,9 +1042,9 @@ Expected: FAIL, `./source` não existe.
 
 ```ts
 import { EventEmitter } from 'node:events';
-import type { CaptionEvent, CaptionTrack } from '@legendary/contracts';
-import type { LrcLine } from '@legendary/core';
-import { isMostlyEnglish } from '@legendary/core/pipeline';
+import type { CaptionEvent, CaptionTrack } from '@melro/contracts';
+import type { LrcLine } from '@melro/core';
+import { isMostlyEnglish } from '@melro/core/pipeline';
 import type { CaptionSource } from '../caption-source';
 import type { LyricsClient } from './lyrics';
 import type { SpotifyPlayer, SpotifyState } from './player';
@@ -1422,7 +1422,7 @@ O resto do corpo de `begin` continua igual.
 
 Em `apps/desktop/src/main/services/session.ts`:
 
-1. Import: acrescente `SessionNotice` ao `import type { … } from '@legendary/contracts'`.
+1. Import: acrescente `SessionNotice` ao `import type { … } from '@melro/contracts'`.
 
 2. Campos novos depois de `private track: CaptionTrack | null = null;`:
 
@@ -1568,7 +1568,7 @@ git commit -m "feat(capture): keep one session per Spotify song"
 ### Task 7: mockup e telas
 
 **Files:**
-- Modify: `design/Legendary Mockups.dc.html` (frames 1c, 1d e 1j), `design/reference/{1c,1d,1j}.png`
+- Modify: `design/Melro Mockups.dc.html` (frames 1c, 1d e 1j), `design/reference/{1c,1d,1j}.png`
 - Modify: `apps/desktop/src/renderer/menu/MenuView.tsx`, `apps/desktop/src/renderer/menu/App.tsx`
 - Modify: `apps/desktop/src/renderer/overlay/StatusBar.tsx`
 - Modify: `apps/desktop/src/renderer/preview/frames.tsx`
@@ -1578,7 +1578,7 @@ git commit -m "feat(capture): keep one session per Spotify song"
 
 - [ ] **Step 1: mockup local**
 
-Em `design/Legendary Mockups.dc.html`:
+Em `design/Melro Mockups.dc.html`:
 
 1. Frame 1d: troque as duas linhas de origem (a do "Navegador" e a do "Áudio do sistema") por:
 
@@ -1779,10 +1779,10 @@ const WS_PORT = 47693;
 let app: ElectronApplication;
 let userData: string;
 
-type LooseApi = { legendary: { invoke(channel: string, payload: unknown): Promise<unknown> } };
+type LooseApi = { melro: { invoke(channel: string, payload: unknown): Promise<unknown> } };
 
 const invoke = (page: Page, channel: string, payload?: unknown) =>
-  page.evaluate(([name, body]) => (window as never as LooseApi).legendary.invoke(name, body), [
+  page.evaluate(([name, body]) => (window as never as LooseApi).melro.invoke(name, body), [
     channel,
     payload,
   ] as const);
@@ -1798,7 +1798,7 @@ async function windowOf(page: string): Promise<Page> {
 
 const play = (state: object) =>
   app.evaluate(({ app: electronApp }, payload) => {
-    electronApp.emit('legendary:spotify' as never, payload);
+    electronApp.emit('melro:spotify' as never, payload);
   }, state);
 
 const track = (id: string, name: string) => ({
@@ -1813,16 +1813,16 @@ const track = (id: string, name: string) => ({
 });
 
 test.beforeAll(async () => {
-  userData = mkdtempSync(join(tmpdir(), 'legendary-spotify-'));
+  userData = mkdtempSync(join(tmpdir(), 'melro-spotify-'));
   const { ELECTRON_RUN_AS_NODE, ...inherited } = process.env as Record<string, string>;
   app = await electron.launch({
     args: ['.'],
     cwd: resolve(import.meta.dirname, '..'),
     env: {
       ...inherited,
-      LEGENDARY_E2E: '1',
-      LEGENDARY_USER_DATA: userData,
-      LEGENDARY_WS_PORT: String(WS_PORT),
+      MELRO_E2E: '1',
+      MELRO_USER_DATA: userData,
+      MELRO_WS_PORT: String(WS_PORT),
     },
   });
 });
@@ -1889,7 +1889,7 @@ Em `apps/desktop/src/main/index.ts`:
 1. Imports:
 
 ```ts
-import type { CaptionEvent, CaptionTrack, CaptureOrigin, Provider, SettingsView } from '@legendary/contracts';
+import type { CaptionEvent, CaptionTrack, CaptureOrigin, Provider, SettingsView } from '@melro/contracts';
 import { E2E_SONGS, FakeLyricsClient, FakeSpotifyPlayer } from './capture/spotify/fakes';
 import { LrclibClient } from './capture/spotify/lyrics';
 import { AppleScriptPlayer, type SpotifyState } from './capture/spotify/player';
@@ -1904,7 +1904,7 @@ import { SpotifySource, type SpotifyNotice } from './capture/spotify/source';
     player: isE2E ? fakeSpotify : new AppleScriptPlayer(),
     lyrics: isE2E
       ? new FakeLyricsClient(E2E_SONGS)
-      : new LrclibClient({ userAgent: `Legendary/${app.getVersion()}` }),
+      : new LrclibClient({ userAgent: `Melro/${app.getVersion()}` }),
     ranks: lexicon.ranks,
     now,
   });
@@ -1914,7 +1914,7 @@ import { SpotifySource, type SpotifyNotice } from './capture/spotify/source';
   spotify.on('notice', (notice: SpotifyNotice | null) => session.setSourceNotice(notice));
   if (isE2E) {
     app.on(
-      'legendary:spotify' as never,
+      'melro:spotify' as never,
       ((state: SpotifyState) => fakeSpotify.set(state)) as never,
     );
   }
@@ -1991,7 +1991,7 @@ Em `apps/desktop/electron-builder.yml`, dentro de `mac:`:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     LSUIElement: true
-    NSAppleEventsUsageDescription: O Legendary lê a música que está tocando no Spotify para mostrar a letra.
+    NSAppleEventsUsageDescription: O Melro lê a música que está tocando no Spotify para mostrar a letra.
 ```
 
 - [ ] **Step 2: conferir**
@@ -2000,7 +2000,7 @@ Run: `plutil -lint apps/desktop/build/entitlements.mac.plist`
 Expected: `OK`.
 
 Run: `pnpm --filter desktop build && cd apps/desktop && npx electron-builder --mac --dir -c.mac.identity=null -c.mac.notarize=false`
-e depois `plutil -p apps/desktop/dist/mac-arm64/Legendary.app/Contents/Info.plist | grep NSAppleEvents`
+e depois `plutil -p apps/desktop/dist/mac-arm64/Melro.app/Contents/Info.plist | grep NSAppleEvents`
 Expected: a linha com o texto do pedido de permissão. Apague `apps/desktop/dist` depois.
 
 - [ ] **Step 3: commit**
@@ -2014,9 +2014,9 @@ git commit -m "build: let the packaged app ask to control Spotify"
 
 ### Task 10: Claude Design e verificação final
 
-- [ ] **Step 1:** Envie `design/Legendary Mockups.dc.html` ao projeto do Claude Design
+- [ ] **Step 1:** Envie `design/Melro Mockups.dc.html` ao projeto do Claude Design
   (`176db64f-20f3-4236-b34e-22baf21ccdf1`). Antes, leia o remoto e confira que ele é igual a
-  `git show a51fc3c:"design/Legendary Mockups.dc.html"`, a versão anterior à Task 7 (etag esperado
+  `git show a51fc3c:"design/Melro Mockups.dc.html"`, a versão anterior à Task 7 (etag esperado
   `1795481093539556`). Depois, use
   `get_claude_design_prompt`, `finalize_plan` e `write_files` com `if_match`, e leia de volta para
   conferir o SHA-256.

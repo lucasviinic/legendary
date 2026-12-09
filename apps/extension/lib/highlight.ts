@@ -1,4 +1,4 @@
-export const HIGHLIGHT_ATTRIBUTE = 'data-legendary-highlight';
+export const HIGHLIGHT_ATTRIBUTE = 'data-melro-highlight';
 
 const ACCENT = '#7FDBCA';
 

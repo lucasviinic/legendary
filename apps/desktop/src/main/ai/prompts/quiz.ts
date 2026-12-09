@@ -1,4 +1,4 @@
-import type { FallbackWord } from '@legendary/core';
+import type { FallbackWord } from '@melro/core';
 
 const system = (
   count: number,

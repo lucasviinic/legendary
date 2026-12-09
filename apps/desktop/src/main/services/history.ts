@@ -3,7 +3,7 @@ import type {
   HistoryWords,
   HistoryWordsRequest,
   PronunciationFill,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import type { Repositories } from '../db/repositories';
 
 export class HistoryService {

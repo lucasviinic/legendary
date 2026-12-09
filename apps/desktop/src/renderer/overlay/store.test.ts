@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WordCard } from '@legendary/contracts';
+import type { WordCard } from '@melro/contracts';
 import { useOverlay } from './store';
 
 const card = (lemma: string, overrides: Partial<WordCard> = {}): WordCard => ({

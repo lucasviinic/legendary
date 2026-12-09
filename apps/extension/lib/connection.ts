@@ -3,7 +3,7 @@ import {
   type CaptionEvent,
   type CaptionTrack,
   type ServerMessage,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 
 const MAX_OUTBOX = 50;
 const BASE_RETRY_MS = 2_000;

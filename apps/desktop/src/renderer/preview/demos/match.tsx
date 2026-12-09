@@ -1,4 +1,4 @@
-import type { QuizAnswerResult, QuizQuestionView } from '@legendary/contracts';
+import type { QuizAnswerResult, QuizQuestionView } from '@melro/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { MatchView } from '../../quiz/MatchView';
 import { registerDemo, type Pointer, type Timeline } from './control';

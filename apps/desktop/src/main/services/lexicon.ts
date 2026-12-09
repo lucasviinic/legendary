@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Lexicon, Phrase, PhraseKind } from '@legendary/core/pipeline';
+import type { Lexicon, Phrase, PhraseKind } from '@melro/core/pipeline';
 
 export function loadLexicon(resourcesDir: string): Lexicon {
   const dir = join(resourcesDir, 'lexicon');

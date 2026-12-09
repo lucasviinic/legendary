@@ -19,7 +19,7 @@ export function openSettingsWindow(mode: 'settings' | 'onboarding' = 'settings')
     height: 420,
     useContentSize: true,
     resizable: false,
-    title: mode === 'settings' ? 'Configurações' : 'Legendary',
+    title: mode === 'settings' ? 'Configurações' : 'Melro',
   });
   window.on('closed', () => {
     if (current === window) {

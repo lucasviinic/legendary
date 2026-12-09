@@ -1,5 +1,5 @@
-import type { QuizSummary } from '@legendary/contracts';
-import { formatElapsed } from '@legendary/core';
+import type { QuizSummary } from '@melro/contracts';
+import { formatElapsed } from '@melro/core';
 import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 

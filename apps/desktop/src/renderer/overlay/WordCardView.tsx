@@ -1,4 +1,4 @@
-import type { WordCard } from '@legendary/contracts';
+import type { WordCard } from '@melro/contracts';
 import { Glass } from '../shared/Glass';
 import { Sentence } from '../shared/Sentence';
 

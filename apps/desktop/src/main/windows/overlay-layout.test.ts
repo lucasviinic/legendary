@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, type Settings } from '@legendary/contracts';
+import { defaultSettings, type Settings } from '@melro/contracts';
 import { displayKey, overlayLayout, type OverlayDisplay } from './overlay-layout';
 
 const hdmi: OverlayDisplay = {

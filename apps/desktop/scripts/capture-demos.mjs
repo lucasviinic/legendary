@@ -55,7 +55,7 @@ async function capture(demo, { file, scale }) {
     await (pressed ? page.mouse.down() : page.mouse.up());
   };
 
-  const dir = mkdtempSync(join(tmpdir(), `legendary-${demo}-`));
+  const dir = mkdtempSync(join(tmpdir(), `melro-${demo}-`));
   const frames = [];
   let now = 0;
   try {

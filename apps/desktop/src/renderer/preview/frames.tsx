@@ -9,7 +9,7 @@ import type {
   SettingsView as View,
   TriageWord,
   WordCard,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import type { CSSProperties, ReactNode } from 'react';
 import { HistoryView } from '../history/HistoryView';
 import { MenuView } from '../menu/MenuView';

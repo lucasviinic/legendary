@@ -1,5 +1,5 @@
 import { and, count, eq } from 'drizzle-orm';
-import { savedWords, sessionWords } from '@legendary/db';
+import { savedWords, sessionWords } from '@melro/db';
 import type { Db } from '../client';
 
 export function savedRepository(db: Db) {

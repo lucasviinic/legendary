@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionStatus } from '@legendary/contracts';
+import type { SessionStatus } from '@melro/contracts';
 import { idleStatus } from './store';
 import { statusBarMode } from './status-bar-mode';
 

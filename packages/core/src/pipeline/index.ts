@@ -1,4 +1,4 @@
-import type { Cefr } from '@legendary/contracts';
+import type { Cefr } from '@melro/contracts';
 import { filterTokens } from './filter';
 import { normalize } from './normalize';
 import { detectPhrases, type Phrase } from './phrases';

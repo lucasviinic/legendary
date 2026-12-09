@@ -1,4 +1,4 @@
-import type { CardPlacement, Corner, OverlayLayout, Settings } from '@legendary/contracts';
+import type { CardPlacement, Corner, OverlayLayout, Settings } from '@melro/contracts';
 
 const CARD_MARGIN = 20;
 

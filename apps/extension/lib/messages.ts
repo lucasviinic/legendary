@@ -1,4 +1,4 @@
-import type { CaptionEvent, CaptionTrack } from '@legendary/contracts';
+import type { CaptionEvent, CaptionTrack } from '@melro/contracts';
 import type { HighlightMessage } from './connection';
 
 export type RuntimeMessage =

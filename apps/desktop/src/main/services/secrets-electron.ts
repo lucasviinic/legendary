@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { safeStorage } from 'electron';
-import type { Provider } from '@legendary/contracts';
+import type { Provider } from '@melro/contracts';
 import type { SecretStore } from './secrets';
 
 export function createSafeStorageSecrets(filePath: string): SecretStore {

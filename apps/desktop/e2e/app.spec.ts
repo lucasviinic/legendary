@@ -30,10 +30,10 @@ async function windowOf(page: string): Promise<Page> {
   return app.windows().find((window) => window.url().includes(`/${page}/`))!;
 }
 
-type LooseApi = { legendary: { invoke(channel: string, payload: unknown): Promise<unknown> } };
+type LooseApi = { melro: { invoke(channel: string, payload: unknown): Promise<unknown> } };
 
 const invoke = (page: Page, channel: string, payload?: unknown) =>
-  page.evaluate(([name, body]) => (window as never as LooseApi).legendary.invoke(name, body), [
+  page.evaluate(([name, body]) => (window as never as LooseApi).melro.invoke(name, body), [
     channel,
     payload,
   ] as const);
@@ -73,16 +73,16 @@ function sendCaption(text: string) {
 }
 
 test.beforeAll(async () => {
-  userData = mkdtempSync(join(tmpdir(), 'legendary-e2e-'));
+  userData = mkdtempSync(join(tmpdir(), 'melro-e2e-'));
   const { ELECTRON_RUN_AS_NODE, ...inherited } = process.env as Record<string, string>;
   app = await electron.launch({
     args: ['.'],
     cwd: resolve(import.meta.dirname, '..'),
     env: {
       ...inherited,
-      LEGENDARY_E2E: '1',
-      LEGENDARY_USER_DATA: userData,
-      LEGENDARY_WS_PORT: String(WS_PORT),
+      MELRO_E2E: '1',
+      MELRO_USER_DATA: userData,
+      MELRO_WS_PORT: String(WS_PORT),
     },
   });
   app.process().stderr?.on('data', (data) => {
@@ -100,7 +100,7 @@ test.afterAll(async () => {
 test('first run asks for the setup', async () => {
   const onboarding = await windowOf('settings');
   expect(onboarding.url()).toContain('mode=onboarding');
-  await expect(onboarding.getByText('Vamos configurar o Legendary')).toBeVisible();
+  await expect(onboarding.getByText('Vamos configurar o Melro')).toBeVisible();
   await expect(onboarding.getByRole('button', { name: 'Começar' })).toBeDisabled();
   await onboarding.waitForTimeout(500);
   expect(handlerErrors).toEqual([]);
@@ -447,9 +447,7 @@ test('a word typed in the search bar becomes a card, and can rewind the video', 
   const searchVisible = async () => (await searchState()).visible;
   const toggleSearch = async () => {
     await overlay.waitForTimeout(250);
-    await app.evaluate(({ app: electronApp }) =>
-      electronApp.emit('legendary:toggle-search' as never),
-    );
+    await app.evaluate(({ app: electronApp }) => electronApp.emit('melro:toggle-search' as never));
   };
 
   expect(
@@ -481,9 +479,7 @@ test('a word typed in the search bar becomes a card, and can rewind the video', 
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute('placeholder', 'Buscar palavra em inglês');
 
-  await app.evaluate(({ app: electronApp }) =>
-    electronApp.emit('legendary:toggle-search' as never),
-  );
+  await app.evaluate(({ app: electronApp }) => electronApp.emit('melro:toggle-search' as never));
   await overlay.waitForTimeout(100);
   expect(await searchVisible()).toBe(true);
 

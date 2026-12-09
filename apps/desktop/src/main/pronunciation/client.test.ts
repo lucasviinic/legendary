@@ -31,7 +31,7 @@ function clientWith(...replies: (Reply | Error)[]) {
       arrayBuffer: async () => (next.bytes ?? new Uint8Array()).slice().buffer,
     };
   });
-  return { client: new WiktionaryClient({ userAgent: 'Legendary/1.0', fetch }), fetch };
+  return { client: new WiktionaryClient({ userAgent: 'Melro/1.0', fetch }), fetch };
 }
 
 const params = (url: string) => new URL(url).searchParams;
@@ -88,7 +88,7 @@ describe('WiktionaryClient', () => {
     expect(params(url).get('titles')).toBe('grumpy|wary|zzz');
     expect(params(url).get('redirects')).toBe('1');
     expect(params(url).get('rvprop')).toBe('content');
-    expect(init.headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(init.headers).toEqual({ 'User-Agent': 'Melro/1.0' });
     const [filesUrl] = fetch.mock.calls[1]!;
     expect(filesUrl.startsWith('https://commons.wikimedia.org/w/api.php?')).toBe(true);
     expect(params(filesUrl).get('titles')).toBe(
@@ -201,7 +201,7 @@ describe('WiktionaryClient', () => {
     const { client, fetch } = clientWith({ status: 200, bytes });
     await expect(client.download('https://upload.wikimedia.org/x/a.ogg')).resolves.toEqual(bytes);
     expect(fetch.mock.calls[0]![0]).toBe('https://upload.wikimedia.org/x/a.ogg');
-    expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Melro/1.0' });
   });
 
   it('says a file that is missing or forbidden is unavailable, not temporary', async () => {
@@ -217,8 +217,6 @@ describe('WiktionaryClient', () => {
 
 describe('wikimediaUserAgent', () => {
   it('names the app, its version and a page to contact, as Wikimedia asks', () => {
-    expect(wikimediaUserAgent('0.1.0')).toBe(
-      'Legendary/0.1.0 (https://github.com/lucasviinic/legendary)',
-    );
+    expect(wikimediaUserAgent('0.1.0')).toBe('Melro/0.1.0 (https://github.com/lucasviinic/melro)');
   });
 });

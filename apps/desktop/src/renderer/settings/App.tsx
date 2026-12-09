@@ -1,4 +1,4 @@
-import type { Provider, Settings, SettingsView as View } from '@legendary/contracts';
+import type { Provider, Settings, SettingsView as View } from '@melro/contracts';
 import { useEffect, useState } from 'react';
 import { api } from '../shared/api';
 import { useFitWindow } from '../shared/useFitWindow';

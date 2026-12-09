@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { WebSocket, WebSocketServer } from 'ws';
-import { ClientMessageSchema, type ServerMessage } from '@legendary/contracts';
+import { ClientMessageSchema, type ServerMessage } from '@melro/contracts';
 import type { CaptionSource } from './caption-source';
 
 const LOOPBACK = '127.0.0.1';

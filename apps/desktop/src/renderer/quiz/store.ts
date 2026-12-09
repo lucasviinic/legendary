@@ -5,7 +5,7 @@ import type {
   QuizSummary,
   QuizView,
   TriageWord,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import { create } from 'zustand';
 import { api } from '../shared/api';
 

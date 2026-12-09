@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type PointerEvent } from 'react';
-import type { CardPlacement } from '@legendary/contracts';
+import type { CardPlacement } from '@melro/contracts';
 import { clampDelta, placementFromRect } from './placement';
 
 const DRAG_THRESHOLD_PX = 3;

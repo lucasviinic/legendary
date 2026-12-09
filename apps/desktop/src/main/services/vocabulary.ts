@@ -1,5 +1,5 @@
-import type { EnrichRequestWord, EnrichedWord, Level, WordCard } from '@legendary/contracts';
-import { isDue, isMastered } from '@legendary/core';
+import type { EnrichRequestWord, EnrichedWord, Level, WordCard } from '@melro/contracts';
+import { isDue, isMastered } from '@melro/core';
 import {
   personalCut,
   scoreWord,
@@ -7,7 +7,7 @@ import {
   type createPipeline,
   type createWordLookup,
   type WordCandidate,
-} from '@legendary/core/pipeline';
+} from '@melro/core/pipeline';
 import { EnrichQueue } from '../ai/queue';
 import type { LLMProvider } from '../ai/types';
 import type { Repositories } from '../db/repositories';

@@ -5,8 +5,8 @@ import type {
   Provider,
   QuizQuestionDraft,
   SenseOption,
-} from '@legendary/contracts';
-import type { FallbackWord } from '@legendary/core';
+} from '@melro/contracts';
+import type { FallbackWord } from '@melro/core';
 
 export type OnTranslation = (word: EnrichRequestWord, translation: string) => void;
 export type OnQuestion = (question: QuizQuestionDraft) => void;

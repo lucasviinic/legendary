@@ -42,12 +42,12 @@ export function App() {
 
   useEffect(() => {
     const state = useQuiz.getState();
-    const legendary = api();
+    const melro = api();
     const unsubscribe = [
-      legendary.on('quiz:question', ({ quizId, question }) =>
+      melro.on('quiz:question', ({ quizId, question }) =>
         useQuiz.getState().receiveQuestion(quizId, question),
       ),
-      legendary.on('quiz:complete', ({ quizId, total }) =>
+      melro.on('quiz:complete', ({ quizId, total }) =>
         useQuiz.getState().completeQuiz(quizId, total),
       ),
     ];

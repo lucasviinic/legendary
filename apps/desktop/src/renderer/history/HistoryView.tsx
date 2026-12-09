@@ -4,13 +4,13 @@ import type {
   HistoryScope,
   HistorySession,
   HistoryWord,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import {
   formatNextReview,
   formatSessionHeader,
   formatSessionMeta,
   sessionGroupLabel,
-} from '@legendary/core';
+} from '@melro/core';
 import { audioFillText, type AudioFillState } from './audio';
 import { SpeakButton } from '../shared/SpeakButton';
 import { SpeakerIcon } from '../shared/SpeakerIcon';

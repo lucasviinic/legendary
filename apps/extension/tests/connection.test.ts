@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CaptionEvent } from '@legendary/contracts';
+import type { CaptionEvent } from '@melro/contracts';
 import { AppConnection, type SocketLike } from '../lib/connection';
 
 class FakeSocket implements SocketLike {

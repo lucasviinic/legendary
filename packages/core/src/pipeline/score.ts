@@ -1,4 +1,4 @@
-import type { Cefr } from '@legendary/contracts';
+import type { Cefr } from '@melro/contracts';
 
 const RARE_RANK = 20000;
 

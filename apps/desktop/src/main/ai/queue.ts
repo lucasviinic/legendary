@@ -1,4 +1,4 @@
-import type { EnrichRequestWord, EnrichedWord } from '@legendary/contracts';
+import type { EnrichRequestWord, EnrichedWord } from '@melro/contracts';
 
 const MAX_BATCH = 5;
 const MAX_CALLS_PER_MINUTE = 10;

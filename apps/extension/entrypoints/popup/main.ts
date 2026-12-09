@@ -1,4 +1,4 @@
-import { DEFAULT_WS_PORT } from '@legendary/contracts';
+import { DEFAULT_WS_PORT } from '@melro/contracts';
 import { browser } from 'wxt/browser';
 import type { RuntimeMessage, StatusReply } from '../../lib/messages';
 

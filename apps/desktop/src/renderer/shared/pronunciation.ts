@@ -1,4 +1,4 @@
-import type { Accent } from '@legendary/contracts';
+import type { Accent } from '@melro/contracts';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { api } from './api';
@@ -31,7 +31,7 @@ export function resetPronunciations(): void {
   usePronunciations.setState({ ready: {}, playing: null });
 }
 
-const connected = () => typeof window !== 'undefined' && 'legendary' in window;
+const connected = () => typeof window !== 'undefined' && 'melro' in window;
 
 const PER_CALL = 200;
 

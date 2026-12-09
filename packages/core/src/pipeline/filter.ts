@@ -1,4 +1,4 @@
-import type { Level } from '@legendary/contracts';
+import type { Level } from '@melro/contracts';
 import type { Token } from './tokenize';
 
 export const FREQUENCY_CUT: Record<Level, number> = { B1: 1350, B2: 2600, C1: 5800 };

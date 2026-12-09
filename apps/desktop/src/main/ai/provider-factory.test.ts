@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EnrichRequestWord, EnrichedWord, Provider } from '@legendary/contracts';
+import type { EnrichRequestWord, EnrichedWord, Provider } from '@melro/contracts';
 import { createProvider } from './provider-factory';
 
 const reckon: EnrichRequestWord = {

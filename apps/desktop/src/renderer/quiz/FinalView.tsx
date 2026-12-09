@@ -1,5 +1,5 @@
-import type { QuizResult } from '@legendary/contracts';
-import { questionTypeLabel, scoreHeadline } from '@legendary/core';
+import type { QuizResult } from '@melro/contracts';
+import { questionTypeLabel, scoreHeadline } from '@melro/core';
 import { SpeakButton } from '../shared/SpeakButton';
 import { TrafficLights } from '../shared/TrafficLights';
 

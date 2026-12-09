@@ -1,4 +1,4 @@
-import type { CaptionEvent, Source } from '@legendary/contracts';
+import type { CaptionEvent, Source } from '@melro/contracts';
 
 export interface SiteConfig {
   source: Source;

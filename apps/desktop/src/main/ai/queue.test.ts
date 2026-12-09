@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EnrichRequestWord, EnrichedWord } from '@legendary/contracts';
+import type { EnrichRequestWord, EnrichedWord } from '@melro/contracts';
 import { EnrichQueue } from './queue';
 
 const request = (lemma: string): EnrichRequestWord => ({

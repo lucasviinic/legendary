@@ -1,9 +1,9 @@
-import type { LegendaryApi } from '@legendary/contracts';
+import type { MelroApi } from '@melro/contracts';
 
 declare global {
   interface Window {
-    legendary: LegendaryApi;
+    melro: MelroApi;
   }
 }
 
-export const api = (): LegendaryApi => window.legendary;
+export const api = (): MelroApi => window.melro;

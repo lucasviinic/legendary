@@ -140,7 +140,7 @@ export type InvokeResponse<C extends InvokeChannel> = z.infer<
 export type EventChannel = keyof typeof eventChannels;
 export type EventPayload<C extends EventChannel> = z.infer<(typeof eventChannels)[C]>;
 
-export interface LegendaryApi {
+export interface MelroApi {
   invoke<C extends InvokeChannel>(
     channel: C,
     ...payload: InvokeRequest<C> extends undefined ? [] : [InvokeRequest<C>]

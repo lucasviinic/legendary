@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { quizQuestions, savedWords, sessionWords, wordSenses } from '@legendary/db';
+import { quizQuestions, savedWords, sessionWords, wordSenses } from '@melro/db';
 import type { Db } from '../client';
 
 export type WordSense = typeof wordSenses.$inferSelect;

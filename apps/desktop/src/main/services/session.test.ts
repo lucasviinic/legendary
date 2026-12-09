@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-  CaptionEvent,
-  CaptionTrack,
-  EnrichRequestWord,
-  EnrichedWord,
-} from '@legendary/contracts';
-import { DAY_MS } from '@legendary/core';
+import type { CaptionEvent, CaptionTrack, EnrichRequestWord, EnrichedWord } from '@melro/contracts';
+import { DAY_MS } from '@melro/core';
 import type { EnrichOptions, LLMProvider } from '../ai/types';
 import { createHarness, enriched, fakeProvider } from '../test/harness';
 

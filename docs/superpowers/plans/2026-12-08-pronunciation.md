@@ -27,7 +27,7 @@ lemas têm gravação, e o `SpeakButton` toca a gravação.
 - Falha temporária: espera de 2 s, dobrando até 10 min. Com `Retry-After`, espera o que ele pede.
 - `missing` é consultado de novo depois de 30 dias.
 - Arquivo aceito: Ogg, WAV, MP3, FLAC ou WebM, até 1 MB. Timeout de 15 s por chamada.
-- User-Agent `Legendary/<versão>`, o mesmo do LRCLIB.
+- User-Agent `Melro/<versão>`, o mesmo do LRCLIB.
 - A URL do áudio é `pronunciation://audio/<encodeURIComponent(lema)>`.
 - CSP: só acrescenta `media-src 'self' pronunciation:`.
 - Toda mudança de UI é conferida contra o mockup e com `make test-visual`.
@@ -51,7 +51,7 @@ lemas têm gravação, e o `SpeakButton` toca a gravação.
 - Modificar as views `TriageView`, `QuestionView`, `QuizFrame` (`Verdict`), `MatchView`,
   `FinalView`, `SummaryView` e `HistoryView`, o `quiz/App.tsx`, o `quiz/store.ts` e
   `preview/frames.tsx`.
-- Modificar `design/Legendary Mockups.dc.html` e `design/reference/*.png`.
+- Modificar `design/Melro Mockups.dc.html` e `design/reference/*.png`.
 - Modificar `apps/desktop/e2e/app.spec.ts` e o `README.md`.
 
 ---
@@ -65,8 +65,8 @@ lemas têm gravação, e o `SpeakButton` toca a gravação.
 - Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
-- Produces: `AccentSchema` e `type Accent = 'us' | 'uk' | 'au' | 'other'` em `@legendary/contracts`;
-  `pickRecording(wikitext: string): { file: string; accent: Accent } | null` em `@legendary/core`.
+- Produces: `AccentSchema` e `type Accent = 'us' | 'uk' | 'au' | 'other'` em `@melro/contracts`;
+  `pickRecording(wikitext: string): { file: string; accent: Accent } | null` em `@melro/core`.
 
 - [ ] **Step 1: Escrever os testes**
 
@@ -137,7 +137,7 @@ describe('pickRecording', () => {
 
 - [ ] **Step 2: Rodar e ver falhar**
 
-Run: `pnpm --filter @legendary/core exec vitest run src/pronunciation`
+Run: `pnpm --filter @melro/core exec vitest run src/pronunciation`
 Expected: FAIL, `./pick` não existe.
 
 - [ ] **Step 3: Implementar**
@@ -152,7 +152,7 @@ export type Accent = z.infer<typeof AccentSchema>;
 `packages/core/src/pronunciation/pick.ts`:
 
 ```ts
-import type { Accent } from '@legendary/contracts';
+import type { Accent } from '@melro/contracts';
 
 export interface Recording {
   file: string;
@@ -212,7 +212,7 @@ Em `packages/core/src/index.ts`: `export * from './pronunciation/pick';`
 
 - [ ] **Step 4: Rodar e ver passar**
 
-Run: `pnpm --filter @legendary/core test`
+Run: `pnpm --filter @melro/core test`
 Expected: PASS, cobertura acima de 80%.
 
 - [ ] **Step 5: Commit**
@@ -262,7 +262,7 @@ export const pronunciations = sqliteTable('pronunciations', {
 
 - [ ] **Step 2: Gerar a migração**
 
-Run: `pnpm --filter @legendary/db drizzle-kit generate --name pronunciations`
+Run: `pnpm --filter @melro/db drizzle-kit generate --name pronunciations`
 Expected: `packages/db/migrations/0002_pronunciations.sql` com o `CREATE TABLE`, e o journal
 atualizado.
 
@@ -340,8 +340,8 @@ Expected: FAIL, `repos.pronunciations` não existe.
 - [ ] **Step 5: Implementar**
 
 ```ts
-import type { Accent } from '@legendary/contracts';
-import { pronunciations, wordSenses } from '@legendary/db';
+import type { Accent } from '@melro/contracts';
+import { pronunciations, wordSenses } from '@melro/db';
 import { and, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { Db } from '../client';
 
@@ -476,7 +476,7 @@ function clientWith(...replies: (Reply | Error)[]) {
       arrayBuffer: async () => (next.bytes ?? new Uint8Array()).buffer as ArrayBuffer,
     };
   });
-  return { client: new WiktionaryClient({ userAgent: 'Legendary/1.0', fetch }), fetch };
+  return { client: new WiktionaryClient({ userAgent: 'Melro/1.0', fetch }), fetch };
 }
 
 const wikt = (pages: unknown[], extra: Record<string, unknown> = {}) =>
@@ -520,7 +520,7 @@ describe('WiktionaryClient', () => {
     expect(url).toContain('https://en.wiktionary.org/w/api.php?');
     expect(new URL(url).searchParams.get('titles')).toBe('grumpy|wary|zzz');
     expect(new URL(url).searchParams.get('redirects')).toBe('1');
-    expect(init.headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(init.headers).toEqual({ 'User-Agent': 'Melro/1.0' });
     expect(new URL(fetch.mock.calls[1]![0]).searchParams.get('titles')).toBe(
       'File:en-us-grumpy.ogg|File:LL-Q1860 (eng)-V-wary.wav',
     );
@@ -605,7 +605,7 @@ describe('WiktionaryClient', () => {
     const bytes = new Uint8Array([1, 2, 3]);
     const { client, fetch } = clientWith({ status: 200, bytes });
     await expect(client.download('https://upload.wikimedia.org/x/a.ogg')).resolves.toEqual(bytes);
-    expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(fetch.mock.calls[0]![1].headers).toEqual({ 'User-Agent': 'Melro/1.0' });
     await expect(clientWith(reply({}, 404)).client.download('x')).rejects.toBeInstanceOf(
       TemporaryError,
     );
@@ -621,8 +621,8 @@ Expected: FAIL, `./client` não existe.
 - [ ] **Step 3: Implementar `client.ts`**
 
 ```ts
-import type { Accent } from '@legendary/contracts';
-import { pickRecording } from '@legendary/core';
+import type { Accent } from '@melro/contracts';
+import { pickRecording } from '@melro/core';
 
 export interface FoundRecording {
   url: string;
@@ -918,7 +918,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DAY_MS } from '@legendary/core';
+import { DAY_MS } from '@melro/core';
 import { createHarness } from '../test/harness';
 import { TemporaryError, type FoundRecording, type PronunciationClient } from './client';
 import { PronunciationService } from './service';
@@ -968,7 +968,7 @@ const sense = (lemma: string) =>
 
 beforeEach(() => {
   h = createHarness();
-  dir = mkdtempSync(join(tmpdir(), 'legendary-pron-'));
+  dir = mkdtempSync(join(tmpdir(), 'melro-pron-'));
   sleeps = [];
   ready = [];
 });
@@ -1121,8 +1121,8 @@ Expected: FAIL, `./service` não existe.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Accent } from '@legendary/contracts';
-import { DAY_MS } from '@legendary/core';
+import type { Accent } from '@melro/contracts';
+import { DAY_MS } from '@melro/core';
 import type { Repositories } from '../db/repositories';
 import { extensionOf, TemporaryError, type PronunciationClient } from './client';
 
@@ -1326,7 +1326,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { servePronunciation } from './protocol';
 
-const dir = mkdtempSync(join(tmpdir(), 'legendary-proto-'));
+const dir = mkdtempSync(join(tmpdir(), 'melro-proto-'));
 afterEach(() => undefined);
 
 describe('servePronunciation', () => {
@@ -1414,7 +1414,7 @@ No `session.test.ts`, um teste que inicia a sessão, manda uma legenda com `wary
     repo: repos.pronunciations,
     client: isE2E
       ? new FakePronunciationClient(E2E_MISSING_PRONUNCIATIONS)
-      : new WiktionaryClient({ userAgent: `Legendary/${app.getVersion()}` }),
+      : new WiktionaryClient({ userAgent: `Melro/${app.getVersion()}` }),
     dir: join(userData, 'pronunciations'),
     now,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -1506,7 +1506,7 @@ beforeEach(() => {
   audios.length = 0;
   readyListener = null;
   vi.stubGlobal('window', {
-    legendary: {
+    melro: {
       invoke,
       on: (_channel: string, listener: typeof readyListener) => {
         readyListener = listener;
@@ -1567,7 +1567,7 @@ Expected: FAIL, `./pronunciation` não existe.
 - [ ] **Step 3: Implementar `pronunciation.ts`**
 
 ```ts
-import type { Accent } from '@legendary/contracts';
+import type { Accent } from '@melro/contracts';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { api } from './api';
@@ -1600,7 +1600,7 @@ export function resetPronunciations(): void {
   usePronunciations.setState({ ready: {}, playing: null });
 }
 
-const connected = () => typeof window !== 'undefined' && 'legendary' in window;
+const connected = () => typeof window !== 'undefined' && 'melro' in window;
 
 async function flush() {
   const lemmas = waiting;
@@ -1646,7 +1646,7 @@ export function playPronunciation(lemma: string): void {
 - [ ] **Step 4: Implementar `SpeakButton.tsx`**
 
 ```tsx
-import type { Accent } from '@legendary/contracts';
+import type { Accent } from '@melro/contracts';
 import { playPronunciation, usePronunciation, usePronunciations } from './pronunciation';
 
 const LABELS: Record<Accent, string> = {
@@ -1843,13 +1843,13 @@ git commit -m "feat(quiz): say which word a question can play without giving the
 ### Task 8: Mockup
 
 **Files:**
-- Modify: `design/Legendary Mockups.dc.html`
+- Modify: `design/Melro Mockups.dc.html`
 - Modify: `design/reference/2a.png`, `1f.png`, `1h.png`, `1i.png`
 - Modify: `design/README.md`
 
 - [ ] **Step 1: Conferir o remoto**
 
-Ler `Legendary Mockups.dc.html` pelo `claude_design` e comparar com a cópia local. Se o remoto tiver
+Ler `Melro Mockups.dc.html` pelo `claude_design` e comparar com a cópia local. Se o remoto tiver
 mudado, trazer a mudança antes de editar.
 
 - [ ] **Step 2: Desenhar o ícone**
