@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Accent, PronunciationProgress } from '@legendary/contracts';
-import { DAY_MS } from '@legendary/core';
+import type { Accent, PronunciationProgress } from '@melro/contracts';
+import { DAY_MS } from '@melro/core';
 import type { Repositories } from '../db/repositories';
 import { extensionOf, TemporaryError, type PronunciationClient } from './client';
 

@@ -1,6 +1,6 @@
 # Letras do Spotify
 
-Hoje o Legendary só lê legendas do navegador, pela extensão. Esta origem nova lê as letras das
+Hoje o Melro só lê legendas do navegador, pela extensão. Esta origem nova lê as letras das
 músicas que tocam no app do Spotify para Mac, sem navegador e sem extensão. Cada verso cantado vira
 uma legenda, e o resto do app (cards, IA, histórico e quiz) funciona como já funciona.
 
@@ -44,8 +44,8 @@ Dean):
   - A posição usa `as text`, e a vírgula decimal de um macOS em português vira ponto antes da
     conversão.
   - Nome ou artista vazios contam como `stopped`.
-- **No modo de teste** (`LEGENDARY_E2E=1`), o main usa um `FakeSpotifyPlayer` que o teste controla
-  por `app.emit('legendary:spotify', estado)`, como já faz com `legendary:toggle-search`.
+- **No modo de teste** (`MELRO_E2E=1`), o main usa um `FakeSpotifyPlayer` que o teste controla
+  por `app.emit('melro:spotify', estado)`, como já faz com `melro:toggle-search`.
 
 ## 2. Letras
 
@@ -55,11 +55,11 @@ Dean):
      o resultado que tem `syncedLyrics` e a duração mais próxima, desde que a diferença seja de até
      5 s.
   3. Sem resultado, devolve `null`.
-- **Cabeçalho `User-Agent`:** `Legendary/<versão do app>`, sem dado pessoal.
+- **Cabeçalho `User-Agent`:** `Melro/<versão do app>`, sem dado pessoal.
 - **Limite de 10 s** por requisição. Erro de rede conta como "sem letra" para aquela faixa e tenta
   de novo da próxima vez que ela tocar.
 - **Cache em memória por id da faixa,** durante o uso do app, inclusive para `null`.
-- **No modo de teste** (`LEGENDARY_E2E=1`), um `FakeLyricsClient` devolve letras fixas pelo nome da
+- **No modo de teste** (`MELRO_E2E=1`), um `FakeLyricsClient` devolve letras fixas pelo nome da
   faixa, sem rede. Uma das faixas falsas não tem letra, para o teste ver o aviso.
 - **Funções puras em `packages/core`:**
   - `parseLrc(texto)`: devolve `{ at, text }[]` em ordem, com `at` em segundos. Aceita mais de um
@@ -146,7 +146,7 @@ depois é conferida com `make test-visual` e na janela real.
 ## 6. Empacotamento e permissões
 
 - `electron-builder.yml`:
-  - `extendInfo.NSAppleEventsUsageDescription`: "O Legendary lê a música que está tocando no
+  - `extendInfo.NSAppleEventsUsageDescription`: "O Melro lê a música que está tocando no
     Spotify para mostrar a letra."
   - `entitlements` e `entitlementsInherit` apontam para `build/entitlements.mac.plist`. O arquivo
     mantém as permissões padrão do Electron com hardened runtime e acrescenta

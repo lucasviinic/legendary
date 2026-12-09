@@ -18,7 +18,7 @@ const page = await browser.newPage({
 });
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
-await page.goto(pathToFileURL(join(designDir, 'Legendary Mockups.dc.html')).href);
+await page.goto(pathToFileURL(join(designDir, 'Melro Mockups.dc.html')).href);
 await page.locator(`[id="${FRAMES.at(-1)}"] .dv-card`).waitFor();
 await page.setViewportSize({
   width: 2720,

@@ -1,4 +1,4 @@
-import type { EnrichRequestWord, SenseOption } from '@legendary/contracts';
+import type { EnrichRequestWord, SenseOption } from '@melro/contracts';
 
 const SYSTEM = `Você recebe uma palavra em inglês, a frase de uma série ou vídeo em que ela apareceu e as traduções que já existem para essa palavra, numeradas a partir de 0.
 

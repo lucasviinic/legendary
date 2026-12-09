@@ -1,6 +1,6 @@
 <div align="center">
 
-# Legendary
+# Melro
 
 **Learn English from the shows you already watch, without pausing the video.**
 
@@ -28,7 +28,7 @@ and English subtitles. What always bothered me was the word I didn't know. Pausi
 it up broke the immersion, and letting it go meant losing exactly the vocabulary I was there to
 learn.
 
-I built Legendary to remove that pause. When a word at your level shows up, its translation appears
+I built Melro to remove that pause. When a word at your level shows up, its translation appears
 in the corner of the screen, in the sense used in the scene, without you touching anything. The
 video keeps playing, and at the end of the session a quiz reviews the words that came up.
 
@@ -134,8 +134,8 @@ Conventional Commits, enforced by commitlint and Lefthook.
 
 ### Security and privacy
 
-- Sessions, words and quizzes live in a SQLite database in `~/Library/Application Support/Legendary`.
-  There is no Legendary account or server.
+- Sessions, words and quizzes live in a SQLite database in `~/Library/Application Support/Melro`.
+  There is no Melro account or server.
 - Only the chosen words and their sentence go to the AI, straight to the provider you chose, with
   your key. To check the sense of a saved word, the call also carries the senses already saved.
 - To find a pronunciation, only the word itself goes to Wiktionary and Wikimedia Commons. As

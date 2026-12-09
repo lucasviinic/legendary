@@ -1,4 +1,4 @@
-# Legendary — especificação técnica de implementação
+# Melro — especificação técnica de implementação
 
 Nov 6, 2026 · @Lucas
 
@@ -49,7 +49,7 @@ As legendas entram pela captura, passam pelo pipeline (a lógica pura de `packag
 Um monorepo pnpm com dois apps e três pacotes. A regra é simples: `packages/core` não conhece Electron, banco nem rede. Ele só recebe texto e devolve dados, e por isso é o pacote mais fácil de testar.
 
 ```
-legendary/
+melro/
 ├── apps/
 │   ├── desktop/                 # App Electron
 │   │   ├── src/
@@ -159,7 +159,7 @@ Os canais são definidos num único objeto tipado. O preload expõe só esses ca
 
 ## Banco de dados
 
-Um único arquivo SQLite em `~/Library/Application Support/Legendary/legendary.db`, acessado só pelo processo main. O schema fica em `packages/db/schema.ts` (Drizzle), e as migrações são geradas com `drizzle-kit generate` e aplicadas na abertura do app com o `migrate()` do Drizzle.
+Um único arquivo SQLite em `~/Library/Application Support/Melro/melro.db`, acessado só pelo processo main. O schema fica em `packages/db/schema.ts` (Drizzle), e as migrações são geradas com `drizzle-kit generate` e aplicadas na abertura do app com o `migrate()` do Drizzle.
 
 | Tabela | Colunas principais | Observação |
 | --- | --- | --- |

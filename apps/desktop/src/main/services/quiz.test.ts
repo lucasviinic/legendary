@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { QuizQuestionDraft, QuizView } from '@legendary/contracts';
-import { DAY_MS } from '@legendary/core';
-import { quizQuestions } from '@legendary/db';
+import type { QuizQuestionDraft, QuizView } from '@melro/contracts';
+import { DAY_MS } from '@melro/core';
+import { quizQuestions } from '@melro/db';
 import { eq } from 'drizzle-orm';
 import { createHarness, fakeProvider } from '../test/harness';
 

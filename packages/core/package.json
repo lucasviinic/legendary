@@ -1,5 +1,5 @@
 {
-  "name": "@legendary/core",
+  "name": "@melro/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
-    "@legendary/contracts": "workspace:*",
+    "@melro/contracts": "workspace:*",
     "wink-eng-lite-web-model": "1.8.1",
     "wink-nlp": "2.4.0"
   },

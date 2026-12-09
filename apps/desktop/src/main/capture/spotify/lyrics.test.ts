@@ -25,7 +25,7 @@ function clientWith(...replies: (ReturnType<typeof reply> | Error)[]) {
     if (next instanceof Error) throw next;
     return next;
   });
-  return { client: new LrclibClient({ userAgent: 'Legendary/1.0', fetch }), fetch };
+  return { client: new LrclibClient({ userAgent: 'Melro/1.0', fetch }), fetch };
 }
 
 describe('LrclibClient', () => {
@@ -39,7 +39,7 @@ describe('LrclibClient', () => {
     expect(url).toBe(
       'https://lrclib.net/api/get?track_name=Man+I+Need&artist_name=Olivia+Dean&album_name=Man+I+Need&duration=182',
     );
-    expect(init.headers).toEqual({ 'User-Agent': 'Legendary/1.0' });
+    expect(init.headers).toEqual({ 'User-Agent': 'Melro/1.0' });
   });
 
   it('searches when the exact track has no synced lyrics, and keeps the closest duration', async () => {

@@ -35,7 +35,7 @@ beforeEach(() => {
   audios.length = 0;
   readyListener = null;
   vi.stubGlobal('window', {
-    legendary: {
+    melro: {
       invoke,
       on: (_channel: string, listener: typeof readyListener) => {
         readyListener = listener;

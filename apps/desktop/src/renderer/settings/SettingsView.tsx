@@ -1,4 +1,4 @@
-import type { Corner, Level, Provider, Settings, SettingsView as View } from '@legendary/contracts';
+import type { Corner, Level, Provider, Settings, SettingsView as View } from '@melro/contracts';
 import { useState } from 'react';
 import { TrafficLights } from '../shared/TrafficLights';
 import {

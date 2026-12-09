@@ -14,10 +14,10 @@ const WS_PORT = 47693;
 let app: ElectronApplication;
 let userData: string;
 
-type LooseApi = { legendary: { invoke(channel: string, payload: unknown): Promise<unknown> } };
+type LooseApi = { melro: { invoke(channel: string, payload: unknown): Promise<unknown> } };
 
 const invoke = (page: Page, channel: string, payload?: unknown) =>
-  page.evaluate(([name, body]) => (window as never as LooseApi).legendary.invoke(name, body), [
+  page.evaluate(([name, body]) => (window as never as LooseApi).melro.invoke(name, body), [
     channel,
     payload,
   ] as const);
@@ -33,7 +33,7 @@ async function windowOf(page: string): Promise<Page> {
 
 const play = (state: object) =>
   app.evaluate(({ app: electronApp }, payload) => {
-    electronApp.emit('legendary:spotify' as never, payload);
+    electronApp.emit('melro:spotify' as never, payload);
   }, state);
 
 const track = (id: string, name: string) => ({
@@ -48,16 +48,16 @@ const track = (id: string, name: string) => ({
 });
 
 test.beforeAll(async () => {
-  userData = mkdtempSync(join(tmpdir(), 'legendary-spotify-'));
+  userData = mkdtempSync(join(tmpdir(), 'melro-spotify-'));
   const { ELECTRON_RUN_AS_NODE, ...inherited } = process.env as Record<string, string>;
   app = await electron.launch({
     args: ['.'],
     cwd: resolve(import.meta.dirname, '..'),
     env: {
       ...inherited,
-      LEGENDARY_E2E: '1',
-      LEGENDARY_USER_DATA: userData,
-      LEGENDARY_WS_PORT: String(WS_PORT),
+      MELRO_E2E: '1',
+      MELRO_USER_DATA: userData,
+      MELRO_WS_PORT: String(WS_PORT),
     },
   });
 });

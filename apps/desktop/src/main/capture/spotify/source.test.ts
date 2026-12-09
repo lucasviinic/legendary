@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CaptionEvent, CaptionTrack } from '@legendary/contracts';
+import type { CaptionEvent, CaptionTrack } from '@melro/contracts';
 import { FakeLyricsClient, FakeSpotifyPlayer } from './fakes';
 import type { SpotifyState } from './player';
 import { SpotifySource } from './source';

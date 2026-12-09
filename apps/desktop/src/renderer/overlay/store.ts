@@ -4,7 +4,7 @@ import {
   type OverlayLayout,
   type SessionStatus,
   type WordCard,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import { create } from 'zustand';
 
 const CARD_LIFETIME_MS = 3 * 60_000;

@@ -1,4 +1,4 @@
-import type { Accent } from '@legendary/contracts';
+import type { Accent } from '@melro/contracts';
 
 export interface Recording {
   file: string;

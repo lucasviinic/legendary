@@ -1,4 +1,4 @@
-import type { TriageWord } from '@legendary/contracts';
+import type { TriageWord } from '@melro/contracts';
 import { Sentence } from '../shared/Sentence';
 import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame } from './QuizFrame';

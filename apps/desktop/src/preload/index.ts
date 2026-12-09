@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { eventChannels, invokeChannels, type LegendaryApi } from '@legendary/contracts';
+import { eventChannels, invokeChannels, type MelroApi } from '@melro/contracts';
 
-const api: LegendaryApi = {
+const api: MelroApi = {
   invoke(channel, ...payload) {
     if (!(channel in invokeChannels)) throw new Error(`Canal IPC desconhecido: ${channel}`);
     return ipcRenderer.invoke(channel, payload[0]);
@@ -15,4 +15,4 @@ const api: LegendaryApi = {
   },
 };
 
-contextBridge.exposeInMainWorld('legendary', api);
+contextBridge.exposeInMainWorld('melro', api);

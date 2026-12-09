@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { settings } from '@legendary/db';
+import { settings } from '@melro/db';
 import type { Db } from '../client';
 
 export function settingsRepository(db: Db) {

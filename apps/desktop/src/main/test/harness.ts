@@ -6,9 +6,9 @@ import type {
   QuizQuestionDraft,
   QuizQuestionView,
   Settings,
-} from '@legendary/contracts';
-import type { Lexicon } from '@legendary/core/pipeline';
-import { createPipeline, createWordLookup } from '@legendary/core/pipeline';
+} from '@melro/contracts';
+import type { Lexicon } from '@melro/core/pipeline';
+import { createPipeline, createWordLookup } from '@melro/core/pipeline';
 import type { LLMProvider } from '../ai/types';
 import { openDatabase } from '../db/client';
 import { createRepositories } from '../db/repositories';
@@ -84,12 +84,12 @@ export function createHarness(
   settings.update({ cardsPerMinute: 4, ...options.settings });
 
   const events = {
-    cards: [] as import('@legendary/contracts').WordCard[],
-    updates: [] as import('@legendary/contracts').WordCard[],
-    seen: [] as import('@legendary/contracts').WordCard[],
+    cards: [] as import('@melro/contracts').WordCard[],
+    updates: [] as import('@melro/contracts').WordCard[],
+    seen: [] as import('@melro/contracts').WordCard[],
     removed: [] as string[],
     highlights: [] as { text: string; surfaces: string[] }[],
-    statuses: [] as import('@legendary/contracts').SessionStatus[],
+    statuses: [] as import('@melro/contracts').SessionStatus[],
     quizQuestions: [] as { quizId: number; question: QuizQuestionView }[],
     quizComplete: [] as { quizId: number; total: number }[],
     newSenses: [] as string[],

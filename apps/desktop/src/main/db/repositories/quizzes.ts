@@ -1,5 +1,5 @@
 import { and, count, desc, eq, isNotNull } from 'drizzle-orm';
-import { quizQuestions, quizzes } from '@legendary/db';
+import { quizQuestions, quizzes } from '@melro/db';
 import type { Db } from '../client';
 
 export type QuizRow = typeof quizzes.$inferSelect;

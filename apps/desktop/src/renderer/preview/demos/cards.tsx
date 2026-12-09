@@ -1,4 +1,4 @@
-import type { WordCard } from '@legendary/contracts';
+import type { WordCard } from '@melro/contracts';
 import { useEffect, useState } from 'react';
 import { useOverlay } from '../../overlay/store';
 import { Subtitle } from '../frames';

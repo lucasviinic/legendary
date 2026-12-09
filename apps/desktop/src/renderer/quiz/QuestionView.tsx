@@ -1,5 +1,5 @@
-import type { QuizAnswerResult, QuizQuestionView } from '@legendary/contracts';
-import { questionTypeLabel } from '@legendary/core';
+import type { QuizAnswerResult, QuizQuestionView } from '@melro/contracts';
+import { questionTypeLabel } from '@melro/core';
 import { useState } from 'react';
 import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame, Verdict } from './QuizFrame';

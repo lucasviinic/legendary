@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { join } from 'node:path';
-import { defaultSettings, type Settings } from '@legendary/contracts';
+import { defaultSettings, type Settings } from '@melro/contracts';
 import { openDatabase } from '../db/client';
 import { createRepositories } from '../db/repositories';
 import type { SettingsRepository } from '../db/repositories/settings';

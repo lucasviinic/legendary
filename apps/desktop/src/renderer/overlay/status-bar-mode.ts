@@ -1,4 +1,4 @@
-import type { SessionStatus } from '@legendary/contracts';
+import type { SessionStatus } from '@melro/contracts';
 
 export type StatusBarMode = 'bar' | 'pulsing-notice' | 'hidden';
 

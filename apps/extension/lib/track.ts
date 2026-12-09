@@ -1,4 +1,4 @@
-import { MAX_TRACK_CUES, type CaptionTrack, type Source } from '@legendary/contracts';
+import { MAX_TRACK_CUES, type CaptionTrack, type Source } from '@melro/contracts';
 
 const TIMEDTEXT_PATH = '/api/timedtext';
 

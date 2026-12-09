@@ -1,4 +1,4 @@
-import type { CaptionEvent } from '@legendary/contracts';
+import type { CaptionEvent } from '@melro/contracts';
 
 export interface CaptionSource {
   start(): void | Promise<void>;

@@ -10,7 +10,7 @@ import {
   type QuizSummary,
   type QuizView,
   type TriageWord,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import {
   answerQuality,
   buildFallbackQuiz,
@@ -21,7 +21,7 @@ import {
   selectWords,
   type FallbackWord,
   type Shuffle,
-} from '@legendary/core';
+} from '@melro/core';
 import type { LLMProvider } from '../ai/types';
 import type { Repositories } from '../db/repositories';
 import type { QuizQuestionRow } from '../db/repositories/quizzes';

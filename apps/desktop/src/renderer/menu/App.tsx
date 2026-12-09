@@ -1,4 +1,4 @@
-import type { CaptureOrigin, SessionStatus, SettingsView } from '@legendary/contracts';
+import type { CaptureOrigin, SessionStatus, SettingsView } from '@melro/contracts';
 import { useEffect, useState } from 'react';
 import { api } from '../shared/api';
 import { useFitWindow } from '../shared/useFitWindow';
@@ -13,20 +13,20 @@ export function App() {
   const root = useFitWindow<HTMLDivElement>();
 
   useEffect(() => {
-    const legendary = api();
+    const melro = api();
     const applySettings = ({ settings }: SettingsView) => {
       setOrigin(settings.origin);
       setStatusBarVisible(settings.showStatusBar);
     };
-    void legendary.invoke('session:get-status').then(setStatus);
-    void legendary.invoke('settings:get').then(applySettings);
+    void melro.invoke('session:get-status').then(setStatus);
+    void melro.invoke('settings:get').then(applySettings);
     const unsubscribe = [
-      legendary.on('session:status', (next) => {
+      melro.on('session:status', (next) => {
         setStatus(next);
         if (next.state === 'idle') setOverlayVisible(true);
       }),
-      legendary.on('settings:changed', applySettings),
-      legendary.on('overlay:visibility', ({ visible }) => setOverlayVisible(visible)),
+      melro.on('settings:changed', applySettings),
+      melro.on('overlay:visibility', ({ visible }) => setOverlayVisible(visible)),
     ];
     return () => unsubscribe.forEach((stop) => stop());
   }, []);

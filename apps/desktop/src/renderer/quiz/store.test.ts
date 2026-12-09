@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { QuizQuestionView, QuizResult, QuizSummary, QuizView } from '@legendary/contracts';
+import type { QuizQuestionView, QuizResult, QuizSummary, QuizView } from '@melro/contracts';
 import { spokenWord, useQuiz } from './store';
 
 const question = (id: number): QuizQuestionView => ({
@@ -43,7 +43,7 @@ async function startQuiz(view: QuizView) {
 
 beforeEach(() => {
   invoke.mockClear();
-  vi.stubGlobal('window', { legendary: { invoke, on: () => () => undefined } });
+  vi.stubGlobal('window', { melro: { invoke, on: () => () => undefined } });
   useQuiz.setState({ quiz: null, index: 0, result: null, final: null, preparing: false });
 });
 

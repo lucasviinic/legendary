@@ -12,7 +12,7 @@ function contentSecurityPolicy(): Plugin {
   const development =
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' pronunciation:; connect-src 'self' ws://localhost:*; object-src 'none'";
   return {
-    name: 'legendary-csp',
+    name: 'melro-csp',
     transformIndexHtml: {
       order: 'pre',
       handler: (html, context) => html.replace('%CSP%', context.server ? development : production),

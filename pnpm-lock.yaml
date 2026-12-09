@@ -230,13 +230,13 @@ importers:
       '@ai-sdk/google':
         specifier: 4.0.112
         version: 4.0.112(zod@4.6.7)
-      '@legendary/contracts':
+      '@melro/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@legendary/core':
+      '@melro/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@legendary/db':
+      '@melro/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@playwright/test':
@@ -308,7 +308,7 @@ importers:
 
   apps/extension:
     dependencies:
-      '@legendary/contracts':
+      '@melro/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       zod:
@@ -346,7 +346,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@legendary/contracts':
+      '@melro/contracts':
         specifier: workspace:*
         version: link:../contracts
       wink-eng-lite-web-model:
@@ -368,7 +368,7 @@ importers:
 
   packages/db:
     dependencies:
-      '@legendary/contracts':
+      '@melro/contracts':
         specifier: workspace:*
         version: link:../contracts
       drizzle-orm:

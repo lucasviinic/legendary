@@ -1,4 +1,4 @@
-import type { SessionStatus, WordCard } from '@legendary/contracts';
+import type { SessionStatus, WordCard } from '@melro/contracts';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CardStack } from '../../overlay/CardStack';

@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
-import type { CaptionEvent, CaptionTrack } from '@legendary/contracts';
-import type { LrcLine } from '@legendary/core';
-import { isMostlyEnglish } from '@legendary/core/pipeline';
+import type { CaptionEvent, CaptionTrack } from '@melro/contracts';
+import type { LrcLine } from '@melro/core';
+import { isMostlyEnglish } from '@melro/core/pipeline';
 import type { CaptionSource } from '../caption-source';
 import type { LyricsClient } from './lyrics';
 import type { SpotifyPlayer, SpotifyState } from './player';

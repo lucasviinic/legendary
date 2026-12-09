@@ -1,5 +1,5 @@
-import type { SessionStatus } from '@legendary/contracts';
-import { formatElapsed, sourceLabel } from '@legendary/core';
+import type { SessionStatus } from '@melro/contracts';
+import { formatElapsed, sourceLabel } from '@melro/core';
 import { Glass } from '../shared/Glass';
 
 const PILL = 'flex items-center rounded-full text-[12.5px] whitespace-nowrap text-white';

@@ -5,8 +5,8 @@ import type {
   SessionNotice,
   SessionStatus,
   Source,
-} from '@legendary/contracts';
-import { suggestWords } from '@legendary/core';
+} from '@melro/contracts';
+import { suggestWords } from '@melro/core';
 import type { Repositories } from '../db/repositories';
 import type { VocabularyService } from './vocabulary';
 

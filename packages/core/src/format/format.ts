@@ -1,4 +1,4 @@
-import type { QuestionType, Source } from '@legendary/contracts';
+import type { QuestionType, Source } from '@melro/contracts';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 

@@ -1,4 +1,4 @@
-import type { QuizAnswerResult, QuizQuestionView } from '@legendary/contracts';
+import type { QuizAnswerResult, QuizQuestionView } from '@melro/contracts';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SpeakButton } from '../shared/SpeakButton';
 import { QuizFrame, Verdict } from './QuizFrame';

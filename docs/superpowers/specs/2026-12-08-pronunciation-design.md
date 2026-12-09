@@ -49,7 +49,7 @@ escolhe a gravação.
 ## 2. Cliente do Wikimedia
 
 `WiktionaryClient`, no main, em `apps/desktop/src/main/pronunciation/`. Ele recebe o `fetch` por
-injeção, como o `LrclibClient`. O User-Agent é `Legendary/<versão> (https://github.com/lucasviinic/legendary)`.
+injeção, como o `LrclibClient`. O User-Agent é `Melro/<versão> (https://github.com/lucasviinic/melro)`.
 Sem um contato, o Wikimedia trata o app como cliente não identificado: o limite cai para cerca de 10
 pedidos por minuto, e o servidor de arquivos responde 429 com `Retry-After: 600` depois de poucos
 downloads. Com o contato, o limite sobe para 200 pedidos por minuto.
@@ -216,7 +216,7 @@ atualizados. Como o Claude Design standalone fecha até 2026-12-14, isso é feit
   arquivo que sumiu e evento `ready`.
 - **Repositório:** gravar, ler e listar os lemas pendentes.
 - **Store da janela:** pedidos juntados, evento `ready` e um áudio por vez.
-- **e2e:** com `LEGENDARY_E2E`, um cliente falso serve uma gravação curta de teste. O ícone aparece
+- **e2e:** com `MELRO_E2E`, um cliente falso serve uma gravação curta de teste. O ícone aparece
   na triagem e toca, aparece depois de responder uma lacuna e não aparece antes.
 - **Visual:** `make test-visual` com os frames atualizados, e uma olhada na janela de verdade.
 

@@ -8,7 +8,7 @@ import {
   type CardPlacement,
   type Provider,
   type Settings,
-} from '@legendary/contracts';
+} from '@melro/contracts';
 import type { SettingsRepository } from '../db/repositories/settings';
 import type { SecretStore } from './secrets';
 

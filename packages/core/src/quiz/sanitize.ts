@@ -1,4 +1,4 @@
-import type { QuizQuestionDraft } from '@legendary/contracts';
+import type { QuizQuestionDraft } from '@melro/contracts';
 
 export type Shuffle = <T>(items: T[]) => T[];
 

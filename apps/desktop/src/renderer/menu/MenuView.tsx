@@ -1,5 +1,5 @@
-import type { CaptureOrigin, SessionStatus } from '@legendary/contracts';
-import { formatElapsed } from '@legendary/core';
+import type { CaptureOrigin, SessionStatus } from '@melro/contracts';
+import { formatElapsed } from '@melro/core';
 import type { ReactNode } from 'react';
 
 function Row({
@@ -142,7 +142,7 @@ export function MenuView(props: MenuViewProps) {
       </Row>
       <Separator />
       <Row shortcut="⌘Q" onClick={props.onQuit}>
-        Sair do Legendary
+        Sair do Melro
       </Row>
     </div>
   );

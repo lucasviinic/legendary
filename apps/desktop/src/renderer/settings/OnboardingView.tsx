@@ -1,4 +1,5 @@
-import type { Provider, Settings, SettingsView as View } from '@legendary/contracts';
+import type { Provider, Settings, SettingsView as View } from '@melro/contracts';
+import melroLogo from '../shared/melro-logo.png';
 import { TrafficLights } from '../shared/TrafficLights';
 import { Row, Segmented } from './controls';
 import { KeyRow, LEVEL_HINTS, LEVELS, PairingRow, PROVIDERS } from './SettingsView';
@@ -20,8 +21,9 @@ export function OnboardingView({ view, onChange, onSaveKey, onFinish }: Onboardi
       </div>
       <div className="flex flex-col gap-[18px] px-[26px] pt-2 pb-6">
         <div className="flex flex-col gap-1.5">
+          <img src={melroLogo} alt="Melro" className="h-[30px] w-auto self-start" />
           <span className="text-[22px] font-semibold tracking-[-0.2px]">
-            Vamos configurar o Legendary
+            Vamos configurar o Melro
           </span>
           <span className="text-white/60">
             Você usa sua própria chave de IA. Ela fica guardada no Keychain do Mac.
