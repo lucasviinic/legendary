@@ -52,6 +52,7 @@ export interface QuizDeps {
 }
 
 type SessionInfo = { id: number; title: string; startedAt: number };
+type MergedWord = { senseId: number; count: number; contextSentence: string; firstSeenAt: number };
 
 export class QuizService {
   constructor(private readonly deps: QuizDeps) {}
@@ -140,6 +141,170 @@ export class QuizService {
       });
     }
     return [...words.values()];
+  }
+
+  triageForRun(runId: number): (TriageWord & { count: number })[] {
+    const { repos } = this.deps;
+    const sessions = repos.sessions.listForRun(runId);
+    const known = repos.known.all();
+
+    // Gather all session words, merging by senseId
+    const merged = new Map<number, MergedWord>();
+    for (const session of sessions) {
+      for (const word of repos.sessionWords.listForSession(session.id)) {
+        const existing = merged.get(word.senseId);
+        if (!existing) {
+          merged.set(word.senseId, { ...word });
+        } else {
+          existing.count += word.count;
+          if (word.firstSeenAt < existing.firstSeenAt) {
+            existing.firstSeenAt = word.firstSeenAt;
+            existing.contextSentence = word.contextSentence;
+          }
+        }
+      }
+    }
+
+    const allSenseIds = [...merged.keys()];
+    const senses = new Map(repos.senses.byIds(allSenseIds).map((sense) => [sense.id, sense]));
+    const saved = new Set(
+      allSenseIds.filter((id) => repos.saved.isSaved(id)).map((id) => senses.get(id)?.lemma),
+    );
+
+    // Sort by firstSeenAt ascending (order of first appearance across the run)
+    const sortedWords = [...merged.values()].sort((a, b) => a.firstSeenAt - b.firstSeenAt);
+
+    const result = new Map<string, TriageWord & { count: number }>();
+    for (const word of sortedWords) {
+      const sense = senses.get(word.senseId);
+      if (!sense || result.has(sense.lemma) || known.has(sense.lemma) || saved.has(sense.lemma)) {
+        continue;
+      }
+      result.set(sense.lemma, {
+        senseId: word.senseId,
+        word: sense.lemma,
+        pos: sense.pos,
+        cefr: sense.cefr as TriageWord['cefr'],
+        translation: sense.translation,
+        sentence: word.contextSentence,
+        count: word.count,
+      });
+    }
+    return [...result.values()];
+  }
+
+  summaryForRun(runId: number): QuizSummary {
+    const { repos } = this.deps;
+    const run = repos.runs.byId(runId);
+    if (!run) throw new Error(`Corrida ${runId} não encontrada.`);
+
+    const known = repos.known.all();
+    const wrong = repos.quizzes.wrongCounts();
+
+    const merged = this.mergedWordsForRun(runId);
+    const allSenseIds = merged.map((w) => w.senseId);
+    const senses = new Map(repos.senses.byIds(allSenseIds).map((sense) => [sense.id, sense]));
+    const isNew = (senseId: number) => {
+      const sense = senses.get(senseId);
+      return sense !== undefined && !known.has(sense.lemma);
+    };
+
+    const selectable = merged
+      .filter((word) => isNew(word.senseId))
+      .map((word) => ({
+        senseId: word.senseId,
+        count: word.count,
+        wrongBefore: wrong.get(word.senseId) ?? 0,
+      }));
+    const due = repos.reviews.dueSenseIds(this.deps.now());
+    repos.senses.byIds(due).forEach((sense) => senses.set(sense.id, sense));
+    const dueNew = due.filter((id) => isNew(id));
+
+    const maxQuestions = this.maxQuestions();
+    const shown = Math.max(SUMMARY_WORDS, maxQuestions);
+    const words = selectWords(selectable, dueNew, { questions: maxQuestions, limit: shown }).map(
+      (senseId, index) => {
+        const sense = senses.get(senseId)!;
+        return {
+          senseId,
+          word: sense.lemma,
+          translation: sense.translation,
+          selected: index < maxQuestions,
+        };
+      },
+    );
+
+    const durationMs = run.endedAt === null ? 0 : run.endedAt - run.startedAt;
+    const runDate = new Date(run.startedAt).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+
+    return {
+      sessionId: 0,
+      title: `Corrida de ${runDate}`,
+      durationMs,
+      newWords: merged.filter((word) => isNew(word.senseId)).length,
+      savedWords: 0,
+      maxQuestions,
+      words,
+    };
+  }
+
+  async createForRun(runId: number, senseIds: number[]): Promise<QuizView> {
+    const { repos, now, shuffle } = this.deps;
+    const run = repos.runs.byId(runId);
+    if (!run) throw new Error(`Corrida ${runId} não encontrada.`);
+
+    // Build a map from senseId to the earliest session word (for context)
+    const earliestWord = this.earliestWordBySenseForRun(runId, senseIds);
+
+    const senses = repos.senses.byIds(senseIds);
+    const order = new Map(senseIds.map((id, index) => [id, index]));
+    senses.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    const words = senses.map((sense) =>
+      this.toQuizWordFromContext(sense, earliestWord.get(sense.id)),
+    );
+    const bySense = new Map(senses.map((sense) => [sense.lemma.toLowerCase(), sense]));
+    const quiz = repos.quizzes.createForRun(runId, now());
+    const total = Math.min(this.maxQuestions(), words.length);
+
+    const questions: QuizQuestionView[] = [];
+    const covered = new Set<string>();
+    let started: () => void = () => undefined;
+    const firstQuestion = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+
+    const add = (draft: QuizQuestionDraft) => {
+      if (questions.length >= total) return;
+      const view = this.persist(quiz.id, draft, bySense, null);
+      questions.push(view);
+      covered.add(draft.word.toLowerCase());
+      draft.pairs?.forEach((pair) => covered.add(pair.word.toLowerCase()));
+      if (questions.length === 1) started();
+      else this.deps.emit.question(quiz.id, view);
+    };
+
+    let finished = false;
+    const generation = this.draftQuestions(words, total, bySense, add).then(() => {
+      const missing = total - questions.length;
+      if (missing > 0) {
+        const isCovered = (word: FallbackWord) => covered.has(word.word.toLowerCase());
+        const pool = [...words.filter((word) => !isCovered(word)), ...words.filter(isCovered)];
+        buildFallbackQuiz(pool, missing, shuffle).forEach(add);
+      }
+      finished = true;
+      this.deps.emit.complete(quiz.id, questions.length);
+    });
+
+    await Promise.race([firstQuestion, generation]);
+    return {
+      quizId: quiz.id,
+      questions: [...questions],
+      total: finished ? questions.length : total,
+    };
   }
 
   async create(sessionId: number, senseIds: number[]): Promise<QuizView> {
@@ -232,8 +397,7 @@ export class QuizService {
 
     return {
       quizId,
-      // sessionId is nullable in the DB but session-based quizzes always have one set.
-      sessionId: quiz.sessionId!,
+      sessionId: quiz.sessionId ?? null,
       score,
       total: rows.length,
       mistakes: parsed
@@ -281,7 +445,7 @@ export class QuizService {
     quizId: number,
     draft: QuizQuestionDraft,
     bySense: Map<string, WordSense>,
-    session: SessionInfo,
+    session: SessionInfo | null,
   ): QuizQuestionView {
     const sense = this.senseOf(draft, bySense)!;
     const stored: StoredQuestion = {
@@ -332,9 +496,10 @@ export class QuizService {
   private contextFor(
     draft: QuizQuestionDraft,
     sense: WordSense,
-    session: SessionInfo,
+    session: SessionInfo | null,
   ): string | null {
     if (draft.type !== 'cloze') return null;
+    if (!session) return null;
     const seen = this.deps.repos.sessionWords.forSense(session.id, sense.id);
     if (!seen) return session.title;
     return `${session.title} · ${formatElapsed(seen.firstSeenAt - session.startedAt)}`;
@@ -375,6 +540,64 @@ export class QuizService {
     for (const [senseId, quality] of outcomes) {
       repos.reviews.upsert(senseId, nextReview(repos.reviews.get(senseId), quality, now()));
     }
+  }
+
+  private mergedWordsForRun(runId: number): MergedWord[] {
+    const { repos } = this.deps;
+    const sessions = repos.sessions.listForRun(runId);
+    const merged = new Map<number, MergedWord>();
+    for (const session of sessions) {
+      for (const word of repos.sessionWords.listForSession(session.id)) {
+        const existing = merged.get(word.senseId);
+        if (!existing) {
+          merged.set(word.senseId, { ...word });
+        } else {
+          existing.count += word.count;
+          if (word.firstSeenAt < existing.firstSeenAt) {
+            existing.firstSeenAt = word.firstSeenAt;
+            existing.contextSentence = word.contextSentence;
+          }
+        }
+      }
+    }
+    return [...merged.values()];
+  }
+
+  private earliestWordBySenseForRun(
+    runId: number,
+    senseIds: number[],
+  ): Map<number, { contextSentence: string; firstSeenAt: number }> {
+    const { repos } = this.deps;
+    const sessions = repos.sessions.listForRun(runId);
+    const result = new Map<number, { contextSentence: string; firstSeenAt: number }>();
+    const wanted = new Set(senseIds);
+    for (const session of sessions) {
+      for (const word of repos.sessionWords.listForSession(session.id)) {
+        if (!wanted.has(word.senseId)) continue;
+        const existing = result.get(word.senseId);
+        if (!existing || word.firstSeenAt < existing.firstSeenAt) {
+          result.set(word.senseId, {
+            contextSentence: word.contextSentence,
+            firstSeenAt: word.firstSeenAt,
+          });
+        }
+      }
+    }
+    return result;
+  }
+
+  private toQuizWordFromContext(
+    sense: WordSense,
+    context: { contextSentence: string } | undefined,
+  ): FallbackWord {
+    const sentence = context?.contextSentence ?? sense.exampleEn;
+    return {
+      word: sense.lemma,
+      translation: sense.translation,
+      explanation: sense.explanation,
+      sentence,
+      surface: sense.lemma,
+    };
   }
 
   private toMistake(row: QuizQuestionRow, stored: StoredQuestion): QuizMistake {

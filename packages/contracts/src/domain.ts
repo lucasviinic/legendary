@@ -191,7 +191,7 @@ export type QuizMistake = z.infer<typeof QuizMistakeSchema>;
 
 export const QuizResultSchema = z.object({
   quizId: z.number().int(),
-  sessionId: z.number().int(),
+  sessionId: z.number().int().nullable(),
   score: z.number().int().nonnegative(),
   total: z.number().int().nonnegative(),
   mistakes: z.array(QuizMistakeSchema),
