@@ -76,6 +76,18 @@ export const invokeChannels = {
     request: z.object({ sessionId: z.number().int(), senseIds: z.array(z.number().int()) }),
     response: QuizViewSchema,
   },
+  'quiz:run-triage': {
+    request: z.object({ runId: z.number().int() }),
+    response: z.array(TriageWordSchema),
+  },
+  'quiz:run-summary': {
+    request: z.object({ runId: z.number().int() }),
+    response: QuizSummarySchema,
+  },
+  'quiz:run-get': {
+    request: z.object({ runId: z.number().int(), senseIds: z.array(z.number().int()) }),
+    response: QuizViewSchema,
+  },
   'quiz:review-mistakes': {
     request: z.object({ quizId: z.number().int() }),
     response: QuizViewSchema,

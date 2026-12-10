@@ -41,5 +41,14 @@ export function quizzesRepository(db: Db) {
         .where(and(eq(quizzes.sessionId, sessionId), isNotNull(quizzes.finishedAt)))
         .orderBy(desc(quizzes.finishedAt), desc(quizzes.id))
         .get(),
+    createForRun: (runId: number, createdAt: number): QuizRow =>
+      db.insert(quizzes).values({ runId, sessionId: null, createdAt }).returning().get(),
+    latestFinishedForRun: (runId: number): QuizRow | undefined =>
+      db
+        .select()
+        .from(quizzes)
+        .where(and(eq(quizzes.runId, runId), isNotNull(quizzes.finishedAt)))
+        .orderBy(desc(quizzes.finishedAt), desc(quizzes.id))
+        .get(),
   };
 }
