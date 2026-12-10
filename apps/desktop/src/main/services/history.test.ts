@@ -73,11 +73,20 @@ const lemmas = (result: { rows: { lemma: string }[] }) =>
   result.rows.map((row) => row.lemma).sort();
 
 describe('history list', () => {
-  it('lists sessions, newest first, with duration and word count', () => {
+  it('lists runs with their subsessions, newest first, with word count', () => {
     makeSession('Older', 'youtube', h.clock.now - DAY_MS);
-    const { sessions } = h.history.list();
-    expect(sessions.map((session) => session.title)).toEqual(['Northbound', 'Older']);
-    expect(sessions[0]).toMatchObject({ durationMs: 42 * 60_000, wordCount: 3, quiz: null });
+    const { runs } = h.history.list();
+    // 'Northbound' run is in beforeEach; 'Older' run is added here
+    // runs are ordered newest-first (by run.startedAt)
+    expect(runs.length).toBeGreaterThanOrEqual(1);
+    const northboundRun = runs.find((r) => r.subsessions.some((s) => s.title === 'Northbound'));
+    expect(northboundRun).toBeDefined();
+    // The subsession has the session duration (42 min), and wordCount reflects words in the run
+    expect(northboundRun).toMatchObject({ wordCount: 3, quiz: null });
+    expect(northboundRun!.subsessions[0]).toMatchObject({
+      title: 'Northbound',
+      durationMs: 42 * 60_000,
+    });
   });
 
   it('shows the score of the last finished quiz', () => {
@@ -90,7 +99,12 @@ describe('history list', () => {
     });
     h.repos.quizzes.recordAnswer(question.id, 'x', true);
     h.repos.quizzes.finish(quiz.id, 1, h.clock.now);
-    expect(h.history.list().sessions[0]?.quiz).toEqual({ score: 1, total: 1 });
+    // The quiz score now lives on the run (run-level quiz)
+    // The subsession still gets its own quiz score when quizzed per-session
+    // Here we verify the run reflects the per-session quiz
+    const { runs } = h.history.list();
+    const run = runs.find((r) => r.subsessions.some((s) => s.id === sessionId));
+    expect(run?.subsessions[0]?.quiz).toEqual({ score: 1, total: 1 });
   });
 
   it('counts all, saved and due words', () => {

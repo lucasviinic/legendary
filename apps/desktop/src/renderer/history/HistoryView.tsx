@@ -1,6 +1,7 @@
 import type {
   HistoryFilter,
   HistoryList,
+  HistoryRun,
   HistoryScope,
   HistorySession,
   HistoryWord,
@@ -11,6 +12,7 @@ import {
   formatSessionMeta,
   sessionGroupLabel,
 } from '@melro/core';
+import { useState } from 'react';
 import { audioFillText, type AudioFillState } from './audio';
 import { SpeakButton } from '../shared/SpeakButton';
 import { SpeakerIcon } from '../shared/SpeakerIcon';
@@ -49,13 +51,41 @@ function NavItem({
   );
 }
 
-function groupSessions(sessions: HistorySession[], now: number) {
-  const groups = new Map<string, HistorySession[]>();
-  for (const session of sessions) {
-    const label = sessionGroupLabel(session.startedAt, now);
-    groups.set(label, [...(groups.get(label) ?? []), session]);
+function groupRuns(runs: HistoryRun[], now: number) {
+  const groups = new Map<string, HistoryRun[]>();
+  for (const run of runs) {
+    const label = sessionGroupLabel(run.startedAt, now);
+    groups.set(label, [...(groups.get(label) ?? []), run]);
   }
   return [...groups];
+}
+
+function formatRunMeta(run: HistoryRun): string {
+  const count = run.subsessions.length;
+  const contents = count === 1 ? '1 conteúdo' : `${count} conteúdos`;
+  const words = run.wordCount === 1 ? '1 palavra nova' : `${run.wordCount} palavras novas`;
+  return `${contents} · ${words}`;
+}
+
+function formatRunHeader(run: HistoryRun, now: number): string {
+  const pad = (v: number) => String(v).padStart(2, '0');
+  const days = Math.round(
+    (new Date(now).setHours(0, 0, 0, 0) - new Date(run.startedAt).setHours(0, 0, 0, 0)) /
+      86_400_000,
+  );
+  const dateStr =
+    days <= 0
+      ? 'Hoje'
+      : days === 1
+        ? 'Ontem'
+        : new Date(run.startedAt).toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: 'short',
+          });
+  const started = new Date(run.startedAt);
+  const time = `${pad(started.getHours())}:${pad(started.getMinutes())}`;
+  const quiz = run.quiz ? ` · quiz ${run.quiz.score}/${run.quiz.total}` : '';
+  return `${dateStr}, ${time}${quiz}`;
 }
 
 function hitsText(word: HistoryWord) {
@@ -98,8 +128,24 @@ const SCOPE_TITLES = {
   all: 'Todas as palavras',
   saved: 'Salvas',
   due: 'Para revisar hoje',
-  run: '',
+  run: 'Corrida',
 };
+
+/** Finds the HistoryRun that owns a given scope (run or session). */
+function findSelectedRun(runs: HistoryRun[], scope: HistoryScope): HistoryRun | undefined {
+  if (scope.kind === 'run') return runs.find((r) => r.id === scope.runId);
+  if (scope.kind === 'session')
+    return runs.find((r) => r.subsessions.some((s) => s.id === scope.sessionId));
+  return undefined;
+}
+
+function findSelectedSubsession(
+  run: HistoryRun | undefined,
+  scope: HistoryScope,
+): HistorySession | undefined {
+  if (scope.kind !== 'session' || !run) return undefined;
+  return run.subsessions.find((s) => s.id === scope.sessionId);
+}
 
 export interface HistoryViewProps {
   list: HistoryList;
@@ -113,19 +159,55 @@ export interface HistoryViewProps {
   onFilter?: (filter: HistoryFilter) => void;
   onSearch?: (search: string) => void;
   onRetake?: (sessionId: number) => void;
+  onRetakeRun?: (runId: number) => void;
   audio?: AudioFillState;
   onFill?: () => void;
 }
 
 export function HistoryView(props: HistoryViewProps) {
   const { list, scope, filter, search, words, total, now } = props;
-  const selected =
-    scope.kind === 'session'
-      ? list.sessions.find((session) => session.id === scope.sessionId)
-      : undefined;
+
+  // Track which run IDs are expanded in the sidebar
+  const [expandedRuns, setExpandedRuns] = useState<ReadonlySet<number>>(() => {
+    const run = findSelectedRun(list.runs, scope);
+    return run ? new Set([run.id]) : new Set();
+  });
+
+  const selectedRun = findSelectedRun(list.runs, scope);
+  const selectedSubsession = findSelectedSubsession(selectedRun, scope);
+
+  const toggleExpand = (runId: number) => {
+    setExpandedRuns((prev) => {
+      const next = new Set(prev);
+      if (next.has(runId)) {
+        next.delete(runId);
+      } else {
+        next.add(runId);
+      }
+      return next;
+    });
+  };
+
+  // Derive the content area title
+  let mainTitle: string;
+  let mainSubtitle: string;
+  if (selectedSubsession) {
+    mainTitle = selectedSubsession.title;
+    mainSubtitle = formatSessionHeader(selectedSubsession, now);
+  } else if (scope.kind === 'run' && selectedRun) {
+    mainTitle = formatRunHeader(selectedRun, now);
+    mainSubtitle = formatRunMeta(selectedRun);
+  } else if (scope.kind === 'run') {
+    mainTitle = SCOPE_TITLES.run;
+    mainSubtitle = `${total} ${total === 1 ? 'palavra' : 'palavras'}`;
+  } else {
+    mainTitle = scope.kind === 'session' ? '' : SCOPE_TITLES[scope.kind];
+    mainSubtitle = `${total} ${total === 1 ? 'palavra' : 'palavras'}`;
+  }
 
   return (
     <div className="flex h-full bg-surface text-[13px] text-white">
+      {/* Left sidebar */}
       <div className="flex w-[250px] flex-none flex-col overflow-y-auto border-r border-white/7 bg-white/3.5">
         <div className="drag flex h-[38px] flex-none items-center px-3.5">
           <TrafficLights />
@@ -150,44 +232,95 @@ export function HistoryView(props: HistoryViewProps) {
             onClick={() => props.onScope?.({ kind: 'due' })}
           />
         </div>
-        {groupSessions(list.sessions, now).map(([label, sessions]) => (
+        {groupRuns(list.runs, now).map(([label, runs]) => (
           <div key={label} className="flex flex-col gap-0.5 px-2.5 pt-2.5 pb-0.5">
             <span className="px-2.5 pb-1 text-[11px] font-semibold text-white/40">{label}</span>
-            {sessions.map((session) => (
-              <button
-                key={session.id}
-                onClick={() => props.onScope?.({ kind: 'session', sessionId: session.id })}
-                className={`flex flex-col gap-px rounded-[7px] px-2.5 py-[7px] text-left ${selected?.id === session.id ? 'bg-white/10' : 'hover:bg-white/5'}`}
-              >
-                <span className="truncate font-medium">{session.title}</span>
-                <span className="text-[11.5px] text-white/50">{formatSessionMeta(session)}</span>
-              </button>
-            ))}
+            {runs.map((run) => {
+              const isExpanded = expandedRuns.has(run.id);
+              const isRunActive = scope.kind === 'run' && scope.runId === run.id;
+              return (
+                <div key={run.id} className="flex flex-col gap-0.5">
+                  <button
+                    onClick={() => {
+                      toggleExpand(run.id);
+                      props.onScope?.({ kind: 'run', runId: run.id });
+                    }}
+                    className={`flex flex-col gap-px rounded-[7px] px-2.5 py-[7px] text-left ${
+                      isRunActive ? 'bg-white/10' : 'hover:bg-white/5'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <span
+                        className={`text-[9px] transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                      >
+                        ▶
+                      </span>
+                      <span className="truncate">
+                        {new Date(run.startedAt).toLocaleDateString('pt-BR', {
+                          day: '2-digit',
+                          month: 'short',
+                        })}
+                      </span>
+                    </span>
+                    <span className="pl-[17px] text-[11.5px] text-white/50">
+                      {formatRunMeta(run)}
+                    </span>
+                  </button>
+                  {isExpanded &&
+                    run.subsessions.map((subsession) => {
+                      const isSubActive =
+                        scope.kind === 'session' && scope.sessionId === subsession.id;
+                      return (
+                        <button
+                          key={subsession.id}
+                          onClick={() =>
+                            props.onScope?.({ kind: 'session', sessionId: subsession.id })
+                          }
+                          className={`ml-4 flex flex-col gap-px rounded-[7px] px-2.5 py-[6px] text-left ${
+                            isSubActive ? 'bg-white/10' : 'hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="truncate text-[12px] font-medium">
+                            {subsession.title}
+                          </span>
+                          <span className="text-[11px] text-white/50">
+                            {formatSessionMeta(subsession)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>
+
+      {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-end gap-4 px-7 pt-[22px] pb-4">
           <div className="flex flex-1 flex-col gap-1">
-            <span className="text-[22px] font-semibold tracking-[-0.2px]">
-              {selected ? selected.title : scope.kind === 'session' ? '' : SCOPE_TITLES[scope.kind]}
-            </span>
-            <span className="text-white/55">
-              {selected
-                ? formatSessionHeader(selected, now)
-                : `${total} ${total === 1 ? 'palavra' : 'palavras'}`}
-            </span>
+            <span className="text-[22px] font-semibold tracking-[-0.2px]">{mainTitle}</span>
+            <span className="text-white/55">{mainSubtitle}</span>
           </div>
           <div className="flex items-center gap-2">
             {props.audio && words.length > 0 && (
               <AudioFillControl state={props.audio} onFill={props.onFill} />
             )}
-            {selected && (
+            {selectedSubsession && (
               <button
-                onClick={() => props.onRetake?.(selected.id)}
+                onClick={() => props.onRetake?.(selectedSubsession.id)}
                 className="flex h-[30px] items-center rounded-lg bg-white/10 px-3.5 font-medium hover:bg-white/16"
               >
                 Refazer quiz
+              </button>
+            )}
+            {scope.kind === 'run' && selectedRun && (
+              <button
+                onClick={() => props.onRetakeRun?.(selectedRun.id)}
+                className="flex h-[30px] items-center rounded-lg bg-white/10 px-3.5 font-medium hover:bg-white/16"
+              >
+                Quiz do dia
               </button>
             )}
           </div>
@@ -251,7 +384,7 @@ export function HistoryView(props: HistoryViewProps) {
           ))}
           {words.length === 0 && (
             <div className="py-10 text-center text-white/45">
-              {list.sessions.length === 0
+              {list.runs.length === 0
                 ? 'Ainda não há sessões. Comece uma pela barra de menus.'
                 : 'Nenhuma palavra encontrada.'}
             </div>

@@ -48,7 +48,6 @@ export class HistoryService {
 
     return {
       counts: repos.history.counts(this.endOfToday()),
-      sessions: repos.sessions.list().map(mapSession),
       runs,
     };
   }

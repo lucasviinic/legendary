@@ -242,7 +242,6 @@ export const HistoryRunSchema = z.object({
 export type HistoryRun = z.infer<typeof HistoryRunSchema>;
 
 export const HistoryListSchema = z.object({
-  sessions: z.array(HistorySessionSchema),
   runs: z.array(HistoryRunSchema),
   counts: z.object({
     all: z.number().int(),
