@@ -1,6 +1,14 @@
-import { and, asc, count, desc, eq, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import type { HistoryWord, HistoryWordsRequest, PronunciationFill } from '@melro/contracts';
-import { quizQuestions, quizzes, reviews, savedWords, sessionWords, wordSenses } from '@melro/db';
+import {
+  quizQuestions,
+  quizzes,
+  reviews,
+  savedWords,
+  sessionWords,
+  sessions,
+  wordSenses,
+} from '@melro/db';
 import type { Db } from '../client';
 
 const LEVELS = new Set(['B1', 'B2', 'C1']);
@@ -16,12 +24,26 @@ export function historyRepository(db: Db) {
     sql<number>`(select count(*) from ${quizQuestions} join ${quizzes} on ${quizzes.id} = ${quizQuestions.quizId}
       where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} = 1 ${answeredWhere(sessionId)})`;
 
+  function sessionIdsForRun(runId: number): number[] {
+    return db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.runId, runId))
+      .all()
+      .map((row) => row.id);
+  }
+
   function conditions(request: PronunciationFill, endOfToday: number): SQL[] {
     const { scope, filter, search } = request;
     const sessionId = scope.kind === 'session' ? scope.sessionId : null;
     const list: SQL[] = [];
 
-    if (sessionId !== null) list.push(eq(sessionWords.sessionId, sessionId));
+    if (scope.kind === 'run') {
+      const ids = sessionIdsForRun(scope.runId);
+      list.push(ids.length > 0 ? inArray(sessionWords.sessionId, ids) : sql`1 = 0`);
+    } else if (sessionId !== null) {
+      list.push(eq(sessionWords.sessionId, sessionId));
+    }
     if (scope.kind === 'saved' || filter === 'saved')
       list.push(sql`${savedWords.senseId} is not null`);
     if (scope.kind === 'due') list.push(lte(reviews.dueAt, endOfToday));

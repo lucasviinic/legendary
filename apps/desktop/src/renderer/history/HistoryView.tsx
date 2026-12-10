@@ -94,7 +94,12 @@ function AudioFillControl({ state, onFill }: { state: AudioFillState; onFill?: (
   );
 }
 
-const SCOPE_TITLES = { all: 'Todas as palavras', saved: 'Salvas', due: 'Para revisar hoje' };
+const SCOPE_TITLES = {
+  all: 'Todas as palavras',
+  saved: 'Salvas',
+  due: 'Para revisar hoje',
+  run: '',
+};
 
 export interface HistoryViewProps {
   list: HistoryList;

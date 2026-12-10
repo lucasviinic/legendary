@@ -215,4 +215,79 @@ describe('history words', () => {
     expect(result.total).toBe(3);
     expect(h.history.words({ ...request, limit: 2, offset: 2 }).rows).toHaveLength(1);
   });
+
+  it('agrega palavras da corrida deduplicando por senseId', () => {
+    // Build a run with two subsessions both containing sense 7 (seen 1+2) and one with sense 8 (seen 1)
+    const run = h.repos.runs.create(h.clock.now);
+    const sub1 = h.repos.sessions.create({
+      runId: run.id,
+      title: 'S1',
+      source: 'netflix',
+      startedAt: h.clock.now,
+    });
+    const sub2 = h.repos.sessions.create({
+      runId: run.id,
+      title: 'S2',
+      source: 'youtube',
+      startedAt: h.clock.now + 1000,
+    });
+
+    // Insert two word senses with known IDs via the senses repo
+    const s7 = h.repos.senses.insert({
+      lemma: 'seven',
+      pos: 'noun',
+      translation: 't-seven',
+      explanation: 'e',
+      exampleEn: 'x',
+      examplePt: 'y',
+      cefr: 'B1',
+      provider: 'gemini',
+    });
+    const s8 = h.repos.senses.insert({
+      lemma: 'eight',
+      pos: 'noun',
+      translation: 't-eight',
+      explanation: 'e',
+      exampleEn: 'x',
+      examplePt: 'y',
+      cefr: 'B2',
+      provider: 'gemini',
+    });
+
+    // sense 7: seen 1 in sub1 and 2 in sub2 → total seen = 3
+    h.repos.sessionWords.upsert({
+      sessionId: sub1.id,
+      senseId: s7.id,
+      count: 1,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+    h.repos.sessionWords.upsert({
+      sessionId: sub2.id,
+      senseId: s7.id,
+      count: 2,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+    // sense 8: seen 1 in sub1 only
+    h.repos.sessionWords.upsert({
+      sessionId: sub1.id,
+      senseId: s8.id,
+      count: 1,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+
+    const endOfToday = new Date(h.clock.now).setHours(23, 59, 59, 999);
+    const { rows, total } = h.repos.history.words(
+      { scope: { kind: 'run', runId: run.id }, filter: 'all', search: '', limit: 50, offset: 0 },
+      endOfToday,
+    );
+    const seven = rows.find((r) => r.senseId === s7.id)!;
+    expect(seven.seen).toBe(3);
+    expect(total).toBe(2);
+  });
 });
