@@ -197,8 +197,8 @@ export class SessionService {
     this.source = null;
     this.deps.vocabulary.begin();
     this.publish();
-    const current = newWords > 0 ? sessionId : null;
-    return current ?? (this.origin === 'spotify' ? this.lastSongWithWords : null);
+    const hasWords = newWords > 0 || this.lastSongWithWords !== null;
+    return hasWords ? runId : null;
   }
 
   private async closeSong(startedAt: number) {
