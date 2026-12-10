@@ -21,8 +21,8 @@ describe('statusBarMode', () => {
     expect(statusBarMode(status({ state: 'paused' }), false)).toBe('hidden');
   });
 
-  it('still shows a notice, pulsing, when the bar is off', () => {
-    expect(statusBarMode(status({ notice: 'no_captions' }), false)).toBe('pulsing-notice');
-    expect(statusBarMode(status({ notice: 'ai_error' }), false)).toBe('pulsing-notice');
+  it('fica oculta quando a barra está desligada, mesmo com aviso', () => {
+    expect(statusBarMode(status({ notice: 'no_captions' }), false)).toBe('hidden');
+    expect(statusBarMode(status({ notice: 'ai_error' }), false)).toBe('hidden');
   });
 });
