@@ -17,9 +17,8 @@ function SubsessionRow({ subsession, onQuiz }: { subsession: RunSubsession; onQu
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-semibold">{subsession.title}</span>
         <span className="text-[12px] text-white/55">
-          {sourceLabel(subsession.source as Parameters<typeof sourceLabel>[0])} ·{' '}
-          {formatElapsed(subsession.durationMs)} · {subsession.newWords}{' '}
-          {subsession.newWords === 1 ? 'palavra nova' : 'palavras novas'}
+          {sourceLabel(subsession.source)} · {formatElapsed(subsession.durationMs)} ·{' '}
+          {subsession.newWords} {subsession.newWords === 1 ? 'palavra nova' : 'palavras novas'}
         </span>
       </div>
       <button

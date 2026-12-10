@@ -41,11 +41,11 @@ interface QuizState {
   start(): Promise<void>;
   /** Start the full-run "Quiz do dia" with the given senseIds */
   startRunQuiz(senseIds: number[]): Promise<void>;
-  /** Start a per-subsession quiz for sessionId with the given senseIds */
-  startSubsessionQuiz(sessionId: number, senseIds: number[]): Promise<void>;
   answer(value: string): Promise<void>;
   next(): Promise<void>;
   reviewMistakes(): Promise<void>;
+  /** Return from the FinalView to the run-summary hub (after a run quiz) */
+  backToRunSummary(): void;
   receiveQuestion(quizId: number, question: QuizQuestionView): void;
   completeQuiz(quizId: number, total: number): void;
 }
@@ -114,15 +114,13 @@ export const useQuiz = create<QuizState>((set, get) => {
   }
 
   async function finish() {
-    const { quiz, runId } = get();
+    const { quiz } = get();
     if (!quiz) return;
     const final = await api().invoke('quiz:finish', { quizId: quiz.quizId });
-    // If we came from a run, return to the run-summary hub instead of staying on final
-    if (runId !== null) {
-      set({ final, phase: 'run-summary' });
-    } else {
-      set({ final, phase: 'final' });
-    }
+    // Always show FinalView so the score is visible. When the quiz came from a
+    // run (runId !== null), App renders FinalView with a "back to hub" action
+    // that returns to the run-summary phase instead of closing the window.
+    set({ final, phase: 'final' });
   }
 
   function showQuiz(quiz: QuizView) {
@@ -255,17 +253,6 @@ export const useQuiz = create<QuizState>((set, get) => {
       }
     },
 
-    async startSubsessionQuiz(sessionId, senseIds) {
-      const { preparing } = get();
-      if (preparing) return;
-      set({ preparing: true });
-      try {
-        showQuiz(await api().invoke('quiz:get', { sessionId, senseIds }));
-      } catch {
-        set({ phase: 'error', preparing: false });
-      }
-    },
-
     async answer(value) {
       const { quiz, index, result } = get();
       const question = quiz?.questions[index];
@@ -292,6 +279,19 @@ export const useQuiz = create<QuizState>((set, get) => {
       const { final } = get();
       if (!final) return;
       showQuiz(await api().invoke('quiz:review-mistakes', { quizId: final.quizId }));
+    },
+
+    backToRunSummary() {
+      if (get().runQuizSummary === null) return;
+      set({
+        phase: 'run-summary',
+        quiz: null,
+        index: 0,
+        picked: null,
+        result: null,
+        final: null,
+        preparing: false,
+      });
     },
 
     receiveQuestion(quizId, question) {

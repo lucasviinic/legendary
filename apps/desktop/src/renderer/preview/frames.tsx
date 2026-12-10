@@ -628,7 +628,7 @@ export const FRAMES: Record<string, () => ReactNode> = {
   ),
   '1i': () => (
     <WindowFrame width={760} height={580}>
-      <FinalView result={finalResult} />
+      <FinalView result={finalResult} onReview={() => undefined} />
     </WindowFrame>
   ),
   '1j': () => (

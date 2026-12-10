@@ -153,7 +153,7 @@ export type QuizSummary = z.infer<typeof QuizSummarySchema>;
 export const RunSubsessionSchema = z.object({
   sessionId: z.number().int(),
   title: z.string(),
-  source: z.string(),
+  source: SourceSchema,
   durationMs: z.number().nonnegative(),
   newWords: z.number().int().nonnegative(),
 });

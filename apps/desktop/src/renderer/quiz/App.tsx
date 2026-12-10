@@ -164,12 +164,17 @@ export function App() {
   }
 
   if (state.phase === 'final' && state.final) {
+    // A run quiz has null sessionId: QuizService.reviewMistakes throws for it,
+    // so we omit onReview (hiding the review action) and send the dismiss
+    // action back to the run-summary hub instead of closing the window.
+    const fromRun = state.runId !== null;
     return (
       <FinalView
         result={state.final}
         onHistory={() => void api().invoke('window:open', { window: 'history' })}
-        onClose={closeWindow}
-        onReview={() => void state.reviewMistakes()}
+        onClose={fromRun ? state.backToRunSummary : closeWindow}
+        onReview={fromRun ? undefined : () => void state.reviewMistakes()}
+        closeLabel={fromRun ? 'Voltar' : undefined}
       />
     );
   }
