@@ -1658,4 +1658,15 @@ describe('subsession slicing in browser', () => {
       'netflix',
     ]);
   });
+
+  it('descarta subsessão que não gerou nenhuma palavra', async () => {
+    h.session.start('browser');
+    // Portuguese content: the fake vocabulary has no entry for these words, so no new word
+    h.session.handleCaption(cap({ text: 'ele estava zangado', mediaTitle: 'Vídeo PT' }));
+    // English content: 'grumpy' is in the fake lexicon and produces a new word
+    h.session.handleCaption(cap({ text: 'a grumpy man', mediaTitle: 'Ep EN' }));
+    const runId = await h.session.stop();
+    const subs = h.repos.sessions.listForRun(runId!);
+    expect(subs.map((s) => s.title)).toEqual(['Ep EN']);
+  });
 });

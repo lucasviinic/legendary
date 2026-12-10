@@ -209,7 +209,12 @@ export class SessionService {
     this.deps.vocabulary.end();
     const endedAt = this.origin === 'spotify' ? this.deps.now() : this.startedAt + elapsed;
     if (sessionId !== null) {
-      this.deps.repos.sessions.end(sessionId, endedAt);
+      const wordCount = this.deps.repos.sessionWords.countForSession(sessionId);
+      if (wordCount === 0) {
+        this.deps.repos.sessions.remove(sessionId);
+      } else {
+        this.deps.repos.sessions.end(sessionId, endedAt);
+      }
     }
     if (runId !== null) {
       this.deps.repos.runs.end(runId, endedAt);
@@ -230,10 +235,15 @@ export class SessionService {
     if (sessionId !== null) await this.flushWithLimit();
     const words = this.deps.vocabulary.newWords;
     if (sessionId !== null) {
-      if (words > 0) this.lastSongWithWords = sessionId;
-      this.deps.repos.sessions.end(sessionId, this.deps.now());
+      const wordCount = this.deps.repos.sessionWords.countForSession(sessionId);
+      if (wordCount === 0) {
+        this.deps.repos.sessions.remove(sessionId);
+      } else {
+        if (words > 0) this.lastSongWithWords = sessionId;
+        this.deps.repos.sessions.end(sessionId, this.deps.now());
+        this.earlierWords += words;
+      }
     }
-    this.earlierWords += words;
     this.sessionId = null;
     this.title = null;
     this.rowStartedAt = startedAt;

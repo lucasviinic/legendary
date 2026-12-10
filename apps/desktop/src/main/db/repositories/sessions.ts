@@ -16,6 +16,9 @@ export function sessionsRepository(db: Db) {
     setTitle(id: number, title: string) {
       db.update(sessions).set({ title }).where(eq(sessions.id, id)).run();
     },
+    remove(id: number): void {
+      db.delete(sessions).where(eq(sessions.id, id)).run();
+    },
     list: (): SessionRow[] => db.select().from(sessions).orderBy(desc(sessions.startedAt)).all(),
     listForRun: (runId: number): SessionRow[] =>
       db
