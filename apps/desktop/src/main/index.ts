@@ -149,7 +149,7 @@ async function bootstrap() {
     emitStatus: (status) => {
       broadcast('session:status', status);
       overlay.setSessionActive(status.state !== 'idle');
-      tray?.setActive(status.state !== 'idle');
+      tray?.setState(status.state === 'idle' ? 'idle' : status.notice ? 'attention' : 'active');
       if (status.state === 'idle') searchBar.hide();
     },
   });
