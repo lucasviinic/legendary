@@ -89,9 +89,23 @@ describe('session lifecycle', () => {
     expect(h.session.status().source).toBe('netflix');
   });
 
-  it('returns no session id when nothing was captured', async () => {
+  it('returns no run id when nothing was captured', async () => {
     h.session.start('browser');
     await expect(h.session.stop()).resolves.toBeNull();
+  });
+
+  it('opens a run on start and closes it on stop returning the runId', async () => {
+    // First run: no captions → runId=1 but returns null; session id sequence not yet advanced.
+    h.session.start('browser');
+    await h.session.stop(); // run id=1, no session created
+    // Second run: runId=2, first session id=1 — they differ, proving we return the runId.
+    h.session.start('browser');
+    h.session.handleCaption(caption('I reckon so.'));
+    const runId = await h.session.stop();
+    expect(runId).not.toBeNull();
+    expect(h.repos.runs.byId(runId!)?.endedAt).not.toBeNull();
+    // The session id is 1, but we must have returned run id=2.
+    expect(h.repos.sessions.list()[0]!.id).not.toBe(runId);
   });
 
   it('ends the session using the watched time, not counting pauses', async () => {
@@ -102,8 +116,8 @@ describe('session lifecycle', () => {
     h.session.togglePause();
     h.clock.now += 99_000;
     h.session.togglePause();
-    const id = await h.session.stop();
-    expect(h.repos.sessions.byId(id!)?.endedAt).toBe(started + 10_000);
+    await h.session.stop();
+    expect(h.repos.sessions.list()[0]?.endedAt).toBe(started + 10_000);
     expect(h.session.status().state).toBe('idle');
   });
 
@@ -1572,22 +1586,24 @@ describe('Spotify songs', () => {
     expect(h.vocabulary.toggleSaved('reckon')).toBe(true);
   });
 
-  it('opens the quiz of the last song that brought new words', async () => {
+  it('returns the runId when at least one song brought new words (last song had none)', async () => {
     await h.session.handleSong();
     h.session.handleCaption(line('I reckon so.', 'Song A · Artist'));
     await h.session.handleSong();
     h.session.handleCaption(line('The house is here.', 'Song B · Artist'));
-    const a = h.repos.sessions.list().find(({ title }) => title === 'Song A · Artist')!;
-    await expect(h.session.stop()).resolves.toBe(a.id);
+    const runId = await h.session.stop();
+    expect(runId).not.toBeNull();
+    expect(h.repos.runs.byId(runId!)?.endedAt).not.toBeNull();
   });
 
-  it('opens the quiz of the song playing when it brought new words', async () => {
+  it('returns the runId when the song playing also brought new words', async () => {
     await h.session.handleSong();
     h.session.handleCaption(line('I reckon so.', 'Song A · Artist'));
     await h.session.handleSong();
     h.session.handleCaption(line('She is wary.', 'Song B · Artist'));
-    const b = h.repos.sessions.list().find(({ title }) => title === 'Song B · Artist')!;
-    await expect(h.session.stop()).resolves.toBe(b.id);
+    const runId = await h.session.stop();
+    expect(runId).not.toBeNull();
+    expect(h.repos.runs.byId(runId!)?.endedAt).not.toBeNull();
   });
 
   it('takes the notice from Spotify instead of waiting for captions', () => {
@@ -1607,5 +1623,50 @@ describe('song changes outside Spotify', () => {
     await h.session.handleSong();
     h.session.handleCaption(caption('She is wary.'));
     expect(h.repos.sessions.list()).toHaveLength(1);
+  });
+});
+
+describe('subsession slicing in browser', () => {
+  const cap = (opts: {
+    text: string;
+    mediaTitle?: string;
+    source?: CaptionEvent['source'];
+  }): CaptionEvent => ({
+    text: opts.text,
+    startedAt: 1,
+    source: opts.source ?? 'netflix',
+    mediaTitle: opts.mediaTitle,
+  });
+
+  it('splits into subsessions when the video title changes', async () => {
+    h.session.start('browser');
+    h.session.handleCaption(cap({ text: 'a grumpy man', mediaTitle: 'Ep 1' }));
+    h.session.handleCaption(cap({ text: 'she was wary', mediaTitle: 'Ep 2' }));
+    const runId = await h.session.stop();
+    const subs = h.repos.sessions.listForRun(runId!);
+    expect(subs).toHaveLength(2);
+    expect(subs.map((s) => s.title)).toEqual(['Ep 1', 'Ep 2']);
+  });
+
+  it('splits when the source changes even without a title', async () => {
+    h.session.start('browser');
+    h.session.handleCaption(cap({ source: 'youtube', text: 'a grumpy man' }));
+    h.session.handleCaption(cap({ source: 'netflix', text: 'she was wary' }));
+    const runId = await h.session.stop();
+    expect(h.repos.sessions.listForRun(runId!).map((s) => s.source)).toEqual([
+      'youtube',
+      'netflix',
+    ]);
+  });
+
+  it('descarta subsessão que não gerou nenhuma palavra', async () => {
+    h.session.start('browser');
+    // Portuguese content: the fake vocabulary has no entry for these words, so no new word
+    h.session.handleCaption(cap({ text: 'ele estava zangado', mediaTitle: 'Vídeo PT' }));
+    // English content: 'grumpy' is in the fake lexicon and produces a new word
+    h.session.handleCaption(cap({ text: 'a grumpy man', mediaTitle: 'Ep EN' }));
+    const runId = await h.session.stop();
+    const subs = h.repos.sessions.listForRun(runId!);
+    expect(subs.map((s) => s.title)).toEqual(['Ep EN']);
   });
 });

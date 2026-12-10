@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 import { sessionWords } from '@melro/db';
 import type { Db } from '../client';
 
@@ -30,5 +30,13 @@ export function sessionWordsRepository(db: Db) {
         .where(eq(sessionWords.senseId, senseId))
         .orderBy(desc(sessionWords.firstSeenAt))
         .get(),
+    countForSession: (sessionId: number): number => {
+      const result = db
+        .select({ value: count() })
+        .from(sessionWords)
+        .where(eq(sessionWords.sessionId, sessionId))
+        .get();
+      return result?.value ?? 0;
+    },
   };
 }

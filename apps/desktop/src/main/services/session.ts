@@ -28,6 +28,7 @@ export class SessionService {
   private state: SessionStatus['state'] = 'idle';
   private origin: CaptureOrigin = 'browser';
   private source: Source | null = null;
+  private runId: number | null = null;
   private sessionId: number | null = null;
   private title: string | null = null;
   private startedAt = 0;
@@ -67,6 +68,7 @@ export class SessionService {
     this.state = 'active';
     this.origin = origin;
     this.source = null;
+    this.runId = this.deps.repos.runs.create(now).id;
     this.sessionId = null;
     this.title = null;
     this.startedAt = now;
@@ -111,6 +113,28 @@ export class SessionService {
       this.waiting.push(() => this.handleCaption(caption));
       return;
     }
+    // Browser subsession boundary: source or title changed while a session is open.
+    if (this.origin !== 'spotify' && this.sessionId !== null) {
+      const title = caption.mediaTitle?.trim() || null;
+      const sourceChanged = caption.source !== this.source;
+      const titleChanged = title !== null && title !== this.title;
+      if (sourceChanged || titleChanged) {
+        const startedAt = this.deps.now();
+        const switching = (this.switching ?? Promise.resolve()).then(() =>
+          this.closeSubsession(startedAt),
+        );
+        this.switching = switching;
+        this.waiting.push(() => this.handleCaption(caption));
+        switching.then(() => {
+          if (this.switching !== switching) return;
+          this.switching = null;
+          const waiting = this.waiting;
+          this.waiting = [];
+          waiting.forEach((run) => run());
+        });
+        return;
+      }
+    }
     this.waitingSince = this.deps.now();
     this.hadCaption = true;
     this.captions = [...this.captions, { text: caption.text, at: this.waitingSince }].slice(
@@ -134,7 +158,9 @@ export class SessionService {
   handleSong(): Promise<void> {
     if (this.state === 'idle' || this.origin !== 'spotify') return Promise.resolve();
     const startedAt = this.deps.now();
-    const switching = (this.switching ?? Promise.resolve()).then(() => this.closeSong(startedAt));
+    const switching = (this.switching ?? Promise.resolve()).then(() =>
+      this.closeSubsession(startedAt),
+    );
     this.switching = switching;
     return switching.then(() => {
       if (this.switching !== switching) return;
@@ -177,32 +203,47 @@ export class SessionService {
     const elapsed = this.elapsed();
     const newWords = this.deps.vocabulary.newWords;
     const sessionId = this.sessionId;
+    const runId = this.runId;
 
     await this.flushWithLimit();
     this.deps.vocabulary.end();
+    const endedAt = this.origin === 'spotify' ? this.deps.now() : this.startedAt + elapsed;
     if (sessionId !== null) {
-      const endedAt = this.origin === 'spotify' ? this.deps.now() : this.startedAt + elapsed;
-      this.deps.repos.sessions.end(sessionId, endedAt);
+      const wordCount = this.deps.repos.sessionWords.countForSession(sessionId);
+      if (wordCount === 0) {
+        this.deps.repos.sessions.remove(sessionId);
+      } else {
+        this.deps.repos.sessions.end(sessionId, endedAt);
+      }
+    }
+    if (runId !== null) {
+      this.deps.repos.runs.end(runId, endedAt);
     }
 
     this.state = 'idle';
+    this.runId = null;
     this.watchedMs = 0;
     this.source = null;
     this.deps.vocabulary.begin();
     this.publish();
-    const current = newWords > 0 ? sessionId : null;
-    return current ?? (this.origin === 'spotify' ? this.lastSongWithWords : null);
+    const hasWords = newWords > 0 || this.lastSongWithWords !== null;
+    return hasWords ? runId : null;
   }
 
-  private async closeSong(startedAt: number) {
+  private async closeSubsession(startedAt: number) {
     const sessionId = this.sessionId;
     if (sessionId !== null) await this.flushWithLimit();
     const words = this.deps.vocabulary.newWords;
     if (sessionId !== null) {
-      if (words > 0) this.lastSongWithWords = sessionId;
-      this.deps.repos.sessions.end(sessionId, this.deps.now());
+      const wordCount = this.deps.repos.sessionWords.countForSession(sessionId);
+      if (wordCount === 0) {
+        this.deps.repos.sessions.remove(sessionId);
+      } else {
+        if (words > 0) this.lastSongWithWords = sessionId;
+        this.deps.repos.sessions.end(sessionId, this.deps.now());
+        this.earlierWords += words;
+      }
     }
-    this.earlierWords += words;
     this.sessionId = null;
     this.title = null;
     this.rowStartedAt = startedAt;
@@ -223,6 +264,8 @@ export class SessionService {
     const title = caption.mediaTitle?.trim() || null;
     if (this.sessionId === null) {
       const row = this.deps.repos.sessions.create({
+        // runId is set when start() creates the run; it must exist by the time a caption arrives.
+        runId: this.runId!,
         title: title ?? UNTITLED,
         source: caption.source,
         startedAt: this.rowStartedAt,

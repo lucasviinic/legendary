@@ -150,6 +150,27 @@ export const QuizSummarySchema = z.object({
 });
 export type QuizSummary = z.infer<typeof QuizSummarySchema>;
 
+export const RunSubsessionSchema = z.object({
+  sessionId: z.number().int(),
+  title: z.string(),
+  source: SourceSchema,
+  durationMs: z.number().nonnegative(),
+  newWords: z.number().int().nonnegative(),
+});
+export type RunSubsession = z.infer<typeof RunSubsessionSchema>;
+
+export const RunQuizSummarySchema = z.object({
+  runId: z.number().int(),
+  title: z.string(),
+  startedAt: z.number(),
+  durationMs: z.number().nonnegative(),
+  newWords: z.number().int().nonnegative(),
+  maxQuestions: z.number().int().positive(),
+  words: z.array(QuizSummaryWordSchema),
+  subsessions: z.array(RunSubsessionSchema),
+});
+export type RunQuizSummary = z.infer<typeof RunQuizSummarySchema>;
+
 export const QuizQuestionViewSchema = z.object({
   id: z.number().int(),
   type: QuestionTypeSchema,
@@ -191,7 +212,7 @@ export type QuizMistake = z.infer<typeof QuizMistakeSchema>;
 
 export const QuizResultSchema = z.object({
   quizId: z.number().int(),
-  sessionId: z.number().int(),
+  sessionId: z.number().int().nullable(),
   score: z.number().int().nonnegative(),
   total: z.number().int().nonnegative(),
   mistakes: z.array(QuizMistakeSchema),
@@ -209,8 +230,19 @@ export const HistorySessionSchema = z.object({
 });
 export type HistorySession = z.infer<typeof HistorySessionSchema>;
 
+export const HistoryRunSchema = z.object({
+  id: z.number().int(),
+  startedAt: z.number(),
+  durationMs: z.number().nonnegative(),
+  wordCount: z.number().int().nonnegative(),
+  sources: z.array(SourceSchema),
+  subsessions: z.array(HistorySessionSchema),
+  quiz: z.object({ score: z.number().int(), total: z.number().int() }).nullable(),
+});
+export type HistoryRun = z.infer<typeof HistoryRunSchema>;
+
 export const HistoryListSchema = z.object({
-  sessions: z.array(HistorySessionSchema),
+  runs: z.array(HistoryRunSchema),
   counts: z.object({
     all: z.number().int(),
     saved: z.number().int(),
@@ -224,6 +256,7 @@ export const HistoryScopeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('saved') }),
   z.object({ kind: z.literal('due') }),
   z.object({ kind: z.literal('session'), sessionId: z.number().int() }),
+  z.object({ kind: z.literal('run'), runId: z.number().int() }),
 ]);
 export type HistoryScope = z.infer<typeof HistoryScopeSchema>;
 

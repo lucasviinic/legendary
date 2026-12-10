@@ -11,7 +11,9 @@ let h: Harness;
 const WORDS = ['reckon', 'grumpy', 'wary', 'hunch'] as const;
 
 function seedSession(harness: Harness, words: readonly string[] = WORDS): number {
+  const run = harness.repos.runs.create(harness.clock.now);
   const sessionId = harness.repos.sessions.create({
+    runId: run.id,
     title: 'Northbound · T1E3',
     source: 'netflix',
     startedAt: harness.clock.now,
@@ -146,7 +148,9 @@ describe('summary', () => {
 describe('words to sort at the end of the session', () => {
   let sessionId: number;
   beforeEach(() => {
+    const run = h.repos.runs.create(h.clock.now);
     sessionId = h.repos.sessions.create({
+      runId: run.id,
       title: 'Northbound · T1E3',
       source: 'netflix',
       startedAt: h.clock.now,
@@ -606,5 +610,151 @@ describe('finishing', () => {
     const again = await h.quiz.reviewMistakes(quiz.quizId);
     expect(again.quizId).not.toBe(quiz.quizId);
     expect(again.questions).toHaveLength(4);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Run-level quiz
+// ---------------------------------------------------------------------------
+
+function seedRun(harness: Harness) {
+  const run = harness.repos.runs.create(harness.clock.now);
+  harness.repos.runs.end(run.id, harness.clock.now + 120_000);
+
+  // Subsession A: senseId 7 (count 1) and senseId 8 (count 1)
+  const sessionA = harness.repos.sessions.create({
+    runId: run.id,
+    title: 'Northbound · T1E1',
+    source: 'netflix',
+    startedAt: harness.clock.now,
+  });
+  const senseA = harness.repos.senses.insert({
+    lemma: 'laconic',
+    pos: 'adj',
+    translation: 't-laconic',
+    explanation: 'e-laconic',
+    exampleEn: 'Example laconic.',
+    examplePt: 'Exemplo laconic.',
+    cefr: 'C1',
+    provider: 'gemini',
+  });
+  const senseB = harness.repos.senses.insert({
+    lemma: 'terse',
+    pos: 'adj',
+    translation: 't-terse',
+    explanation: 'e-terse',
+    exampleEn: 'Example terse.',
+    examplePt: 'Exemplo terse.',
+    cefr: 'C1',
+    provider: 'gemini',
+  });
+  harness.repos.sessionWords.upsert({
+    sessionId: sessionA.id,
+    senseId: senseA.id,
+    count: 1,
+    contextSentence: 'He was laconic.',
+    firstSeenAt: harness.clock.now + 10_000,
+    searched: false,
+  });
+  harness.repos.sessionWords.upsert({
+    sessionId: sessionA.id,
+    senseId: senseB.id,
+    count: 1,
+    contextSentence: 'Very terse reply.',
+    firstSeenAt: harness.clock.now + 20_000,
+    searched: false,
+  });
+
+  // Subsession B: senseId 7 again (count 2) — should merge with count=1 above
+  const sessionB = harness.repos.sessions.create({
+    runId: run.id,
+    title: 'Northbound · T1E2',
+    source: 'netflix',
+    startedAt: harness.clock.now + 60_000,
+  });
+  harness.repos.sessionWords.upsert({
+    sessionId: sessionB.id,
+    senseId: senseA.id,
+    count: 2,
+    contextSentence: 'He was very laconic again.',
+    firstSeenAt: harness.clock.now + 70_000,
+    searched: false,
+  });
+
+  return { run, sessionA, sessionB, senseA, senseB };
+}
+
+describe('triageForRun', () => {
+  it('unions subsessions deduplicating by senseId', () => {
+    const { run, senseA, senseB } = seedRun(h);
+    const triage = h.quiz.triageForRun(run.id);
+    // senseA appears in two subsessions — it must collapse to a single entry.
+    expect(triage.map((w) => w.senseId).sort()).toEqual([senseA.id, senseB.id].sort());
+    expect(triage.filter((w) => w.senseId === senseA.id)).toHaveLength(1);
+  });
+
+  it('returns objects that match the TriageWord shape (no count key leaks to the renderer)', () => {
+    const { run, senseA } = seedRun(h);
+    const triage = h.quiz.triageForRun(run.id);
+    const laconic = triage.find((w) => w.senseId === senseA.id)!;
+    // The quiz:run-triage contract is TriageWord[]; a leaked `count` field is a contract violation.
+    expect(Object.keys(laconic).sort()).toEqual(
+      ['cefr', 'pos', 'senseId', 'sentence', 'translation', 'word'].sort(),
+    );
+    expect('count' in laconic).toBe(false);
+  });
+
+  it('keeps the context from the earliest firstSeenAt when deduplicating', () => {
+    const { run, senseA } = seedRun(h);
+    const triage = h.quiz.triageForRun(run.id);
+    const laconic = triage.find((w) => w.senseId === senseA.id)!;
+    expect(laconic.sentence).toBe('He was laconic.');
+  });
+
+  it('leaves out words already marked as known', () => {
+    const { run, senseA } = seedRun(h);
+    h.repos.known.add('laconic', h.clock.now);
+    const triage = h.quiz.triageForRun(run.id);
+    expect(triage.find((w) => w.senseId === senseA.id)).toBeUndefined();
+  });
+});
+
+describe('summaryForRun', () => {
+  it('returns aggregated duration and word list', () => {
+    const { run } = seedRun(h);
+    const summary = h.quiz.summaryForRun(run.id);
+    expect(summary.durationMs).toBe(120_000);
+    expect(summary.words.length).toBeGreaterThan(0);
+  });
+
+  it('sums counts across subsessions so the more frequent word ranks first', () => {
+    // senseA (laconic) has count 1 + 2 = 3 across two subsessions; senseB (terse) has count 1.
+    const { run, senseA } = seedRun(h);
+    const summary = h.quiz.summaryForRun(run.id);
+    expect(summary.words[0]?.senseId).toBe(senseA.id);
+  });
+});
+
+describe('createForRun and finish without sessionId', () => {
+  it('creates a run quiz and can be finished (null sessionId path)', async () => {
+    h.close();
+    h = createHarness({ provider: null });
+    const { run, senseA, senseB } = seedRun(h);
+    const quiz = await h.quiz.createForRun(run.id, [senseA.id, senseB.id]);
+    expect(quiz.quizId).toBeGreaterThan(0);
+    expect(quiz.questions.length).toBeGreaterThan(0);
+
+    // answer all questions
+    await vi.waitFor(() =>
+      expect(h.events.quizComplete.some(({ quizId }) => quizId === quiz.quizId)).toBe(true),
+    );
+    for (const q of quiz.questions) {
+      h.quiz.answer(q.id, 'errado');
+    }
+    const result = h.quiz.finish(quiz.quizId);
+    expect(result.quizId).toBe(quiz.quizId);
+    // sessionId is null for run quizzes
+    expect(result.sessionId).toBeNull();
+    expect(result.score).toBe(0);
   });
 });

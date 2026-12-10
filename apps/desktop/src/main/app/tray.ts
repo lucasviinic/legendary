@@ -1,9 +1,22 @@
 import { join } from 'node:path';
 import { nativeImage, nativeTheme, Tray } from 'electron';
 
+export type TrayState = 'idle' | 'active' | 'attention';
+
+export function trayIconPath(
+  iconsDir: string,
+  state: TrayState,
+  shouldUseDarkColors: boolean,
+): string {
+  if (state === 'idle') return join(iconsDir, 'trayTemplate.png');
+  const tone = shouldUseDarkColors ? 'Light' : 'Dark';
+  if (state === 'attention') return join(iconsDir, `trayAttention${tone}.png`);
+  return join(iconsDir, `trayActive${tone}.png`);
+}
+
 export class AppTray {
   private readonly tray: Tray;
-  private active = false;
+  private state: TrayState = 'idle';
 
   constructor(
     private readonly iconsDir: string,
@@ -15,9 +28,9 @@ export class AppTray {
     nativeTheme.on('updated', () => this.refresh());
   }
 
-  setActive(active: boolean): void {
-    if (active === this.active) return;
-    this.active = active;
+  setState(state: TrayState): void {
+    if (state === this.state) return;
+    this.state = state;
     this.refresh();
   }
 
@@ -26,8 +39,8 @@ export class AppTray {
   }
 
   private icon() {
-    if (!this.active) return nativeImage.createFromPath(join(this.iconsDir, 'trayTemplate.png'));
-    const tone = nativeTheme.shouldUseDarkColors ? 'Light' : 'Dark';
-    return nativeImage.createFromPath(join(this.iconsDir, `trayActive${tone}.png`));
+    return nativeImage.createFromPath(
+      trayIconPath(this.iconsDir, this.state, nativeTheme.shouldUseDarkColors),
+    );
   }
 }

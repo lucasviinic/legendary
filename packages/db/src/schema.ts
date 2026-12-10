@@ -31,8 +31,17 @@ export const wordSenses = sqliteTable(
   ],
 );
 
+export const runs = sqliteTable('runs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  startedAt: integer('started_at').notNull(),
+  endedAt: integer('ended_at'),
+});
+
 export const sessions = sqliteTable('sessions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  runId: integer('run_id')
+    .notNull()
+    .references(() => runs.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
   source: text('source', { enum: SOURCES }).notNull(),
   startedAt: integer('started_at').notNull(),
@@ -70,9 +79,8 @@ export const savedWords = sqliteTable('saved_words', {
 
 export const quizzes = sqliteTable('quizzes', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  sessionId: integer('session_id')
-    .notNull()
-    .references(() => sessions.id, { onDelete: 'cascade' }),
+  sessionId: integer('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+  runId: integer('run_id').references(() => runs.id, { onDelete: 'cascade' }),
   createdAt: integer('created_at').notNull(),
   finishedAt: integer('finished_at'),
   score: integer('score'),

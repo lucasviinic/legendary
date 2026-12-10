@@ -1,9 +1,9 @@
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { sessions } from '@melro/db';
 import type { Db } from '../client';
 
 export type SessionRow = typeof sessions.$inferSelect;
-type NewSession = Pick<typeof sessions.$inferInsert, 'title' | 'source' | 'startedAt'>;
+export type NewSession = typeof sessions.$inferInsert;
 
 export function sessionsRepository(db: Db) {
   return {
@@ -16,6 +16,16 @@ export function sessionsRepository(db: Db) {
     setTitle(id: number, title: string) {
       db.update(sessions).set({ title }).where(eq(sessions.id, id)).run();
     },
+    remove(id: number): void {
+      db.delete(sessions).where(eq(sessions.id, id)).run();
+    },
     list: (): SessionRow[] => db.select().from(sessions).orderBy(desc(sessions.startedAt)).all(),
+    listForRun: (runId: number): SessionRow[] =>
+      db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.runId, runId))
+        .orderBy(asc(sessions.startedAt))
+        .all(),
   };
 }

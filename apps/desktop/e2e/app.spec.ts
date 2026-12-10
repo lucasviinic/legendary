@@ -177,6 +177,9 @@ test('captions become cards, and the session ends in a quiz and in the history',
   const quizOpened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
+  // session:stop now opens the run summary first
+  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
   await expect(quiz.getByText('1 de 1')).toBeVisible();
   await expect(quiz.getByTestId('triage-word')).toHaveText('head out');
@@ -218,7 +221,8 @@ test('captions become cards, and the session ends in a quiz and in the history',
     await next.click();
     await expect(next).toBeHidden();
   }
-  await expect(quiz.getByRole('button', { name: 'Fechar' })).toBeVisible();
+  // quiz opened from a run: dismiss button says "Voltar" (back to run summary)
+  await expect(quiz.getByRole('button', { name: 'Voltar' })).toBeVisible();
 
   const historyOpened = app.waitForEvent('window', (window) => window.url().includes('/history/'));
   await quiz.getByRole('button', { name: 'Ver histórico' }).click();
@@ -681,6 +685,9 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   const quizOpened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
+  // session:stop now opens the run summary first
+  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   const word = quiz.getByTestId('triage-word');
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
   await expect(quiz.getByText('1 de 3')).toBeVisible();
@@ -709,20 +716,20 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   await expect(chips.filter({ hasText: second })).toHaveCount(1);
   await expect(chips.filter({ hasText: third })).toHaveCount(0);
 
-  const sessionId = Number(new URL(quiz.url()).searchParams.get('sessionId'));
+  // quiz:open { runId } reopens the run summary
+  const runId = Number(new URL(quiz.url()).searchParams.get('runId'));
   const reopened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
-  await invoke(menu, 'quiz:open', { sessionId });
+  await invoke(menu, 'quiz:open', { runId });
   const retake = await reopened;
-  await expect(retake.getByText('Sessão encerrada')).toBeVisible();
-  await expect(retake.getByText('Você já sabe esta?')).toHaveCount(0);
+  await expect(retake.getByText('Corrida encerrada')).toBeVisible();
 
   const retakeClosed = retake.waitForEvent('close');
   await retake.getByRole('button', { name: /Agora não/ }).click();
   await retakeClosed;
   const again = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
-  await invoke(menu, 'quiz:open', { sessionId });
+  await invoke(menu, 'quiz:open', { runId });
   const another = await again;
-  await expect(another.getByText('Sessão encerrada')).toBeVisible();
+  await expect(another.getByText('Corrida encerrada')).toBeVisible();
   const anotherClosed = another.waitForEvent('close');
   await another.keyboard.down('Escape');
   await anotherClosed;
@@ -735,6 +742,9 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   const lastOpened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'session:stop');
   const last = await lastOpened;
+  // run summary opens; navigate to triage via subsession Quiz button
+  await expect(last.getByText('Corrida encerrada')).toBeVisible();
+  await last.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(last.getByTestId('triage-word')).toHaveText('drowsy');
   await last.keyboard.press('ArrowUp');
   await expect(last.getByText('Nenhuma palavra para o quiz')).toBeVisible();
@@ -811,6 +821,9 @@ test('each new word gets its recording, played only where it gives no answer awa
   const quizOpened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
+  // session:stop now opens the run summary first
+  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
   const word = quiz.getByTestId('triage-word');
   for (let position = 1; position <= 3; position++) {

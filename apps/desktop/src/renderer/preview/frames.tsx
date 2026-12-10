@@ -1,12 +1,15 @@
 import type {
   CardPlacement,
   HistoryList,
+  HistoryRun,
   HistoryWord,
   QuizQuestionView,
   QuizResult,
   QuizSummary,
+  RunQuizSummary,
   SessionStatus,
   SettingsView as View,
+  Source,
   TriageWord,
   WordCard,
 } from '@melro/contracts';
@@ -20,6 +23,7 @@ import { FinalView } from '../quiz/FinalView';
 import { MatchView } from '../quiz/MatchView';
 import { NoWordsView } from '../quiz/NoWordsView';
 import { QuestionView } from '../quiz/QuestionView';
+import { RunSummaryView } from '../quiz/RunSummaryView';
 import { SummaryView } from '../quiz/SummaryView';
 import { TriageView } from '../quiz/TriageView';
 import { SearchBar } from '../search/SearchBar';
@@ -190,6 +194,39 @@ const summary: QuizSummary = {
   })),
 };
 
+const RUN_STARTED = new Date(2026, 10, 6, 19, 0).getTime();
+
+const runQuizSummary: RunQuizSummary = {
+  runId: 1,
+  title: 'Corrida de 06/11/2026',
+  startedAt: RUN_STARTED,
+  durationMs: 65 * 60_000 + 18_000,
+  newWords: 23,
+  maxQuestions: 10,
+  words: WORDS.map(([word, translation], index) => ({
+    senseId: index,
+    word,
+    translation,
+    selected: word !== 'figure out' && word !== 'mess up',
+  })),
+  subsessions: [
+    {
+      sessionId: 1,
+      title: 'Northbound · T1E3',
+      source: 'netflix',
+      durationMs: 42 * 60_000 + 18_000,
+      newWords: 18,
+    },
+    {
+      sessionId: 2,
+      title: 'How tides actually work',
+      source: 'youtube',
+      durationMs: 14 * 60_000,
+      newWords: 5,
+    },
+  ],
+};
+
 const cloze: QuizQuestionView = {
   id: 1,
   type: 'cloze',
@@ -255,11 +292,12 @@ const finalResult: QuizResult = {
 
 const NOW = new Date(2026, 10, 6, 21, 40).getTime();
 const DAY = 86_400_000;
-const session = (
+
+const subsession = (
   id: number,
   title: string,
-  source: HistoryList['sessions'][number]['source'],
-  daysAgo: number,
+  source: Source,
+  startedAt: number,
   minutes: number,
   wordCount: number,
   quiz: { score: number; total: number } | null,
@@ -267,25 +305,110 @@ const session = (
   id,
   title,
   source,
-  startedAt: NOW - daysAgo * DAY,
+  startedAt,
   durationMs: minutes * 60_000,
   wordCount,
   quiz,
 });
 
+const run = (
+  id: number,
+  startedAt: number,
+  durationMs: number,
+  wordCount: number,
+  sources: Source[],
+  subsessions: HistoryRun['subsessions'],
+  quiz: { score: number; total: number } | null,
+): HistoryRun => ({
+  id,
+  startedAt,
+  durationMs,
+  wordCount,
+  sources,
+  subsessions,
+  quiz,
+});
+
 const history: HistoryList = {
   counts: { all: 214, saved: 31, dueToday: 9 },
-  sessions: [
-    {
-      ...session(1, 'Northbound · T1E3', 'netflix', 0, 42, 18, { score: 8, total: 10 }),
-      startedAt: new Date(2026, 10, 6, 21, 2).getTime(),
-      durationMs: 42 * 60_000 + 18_000,
-    },
-    session(2, 'Northbound · T1E2', 'netflix', 1, 48, 22, { score: 7, total: 10 }),
-    session(6, 'Man I Need · Olivia Dean', 'spotify', 1, 3, 6, null),
-    session(3, 'How tides actually work', 'youtube', 1, 14, 6, null),
-    session(4, 'Northbound · T1E1', 'netflix', 3, 51, 25, { score: 9, total: 10 }),
-    session(5, 'Podcast · áudio do sistema', 'audio', 3, 33, 11, { score: 6, total: 8 }),
+  runs: [
+    // Today: Northbound T1E3 alone
+    run(
+      3,
+      new Date(2026, 10, 6, 21, 2).getTime(),
+      42 * 60_000 + 18_000,
+      18,
+      ['netflix'],
+      [
+        subsession(
+          1,
+          'Northbound · T1E3',
+          'netflix',
+          new Date(2026, 10, 6, 21, 2).getTime(),
+          42,
+          18,
+          { score: 8, total: 10 },
+        ),
+      ],
+      { score: 8, total: 10 },
+    ),
+    // Yesterday: Northbound T1E2 + Man I Need + How tides
+    run(
+      2,
+      NOW - DAY + 2 * 60 * 60_000,
+      (48 + 3 + 14) * 60_000,
+      28,
+      ['netflix', 'spotify', 'youtube'],
+      [
+        subsession(2, 'Northbound · T1E2', 'netflix', NOW - DAY + 2 * 60 * 60_000, 48, 22, {
+          score: 7,
+          total: 10,
+        }),
+        subsession(
+          6,
+          'Man I Need · Olivia Dean',
+          'spotify',
+          NOW - DAY + 3 * 60 * 60_000,
+          3,
+          6,
+          null,
+        ),
+        subsession(
+          3,
+          'How tides actually work',
+          'youtube',
+          NOW - DAY + 3.5 * 60 * 60_000,
+          14,
+          6,
+          null,
+        ),
+      ],
+      { score: 7, total: 10 },
+    ),
+    // 3 days ago: Northbound T1E1 + Podcast
+    run(
+      1,
+      NOW - 3 * DAY + 2 * 60 * 60_000,
+      (51 + 33) * 60_000,
+      32,
+      ['netflix', 'audio'],
+      [
+        subsession(4, 'Northbound · T1E1', 'netflix', NOW - 3 * DAY + 2 * 60 * 60_000, 51, 25, {
+          score: 9,
+          total: 10,
+        }),
+        subsession(
+          5,
+          'Podcast · áudio do sistema',
+          'audio',
+          NOW - 3 * DAY + 3.5 * 60 * 60_000,
+          33,
+          11,
+          { score: 6, total: 8 },
+        ),
+      ],
+      { score: 9, total: 10 },
+    ),
   ],
 };
 
@@ -592,14 +715,14 @@ export const FRAMES: Record<string, () => ReactNode> = {
   ),
   '1i': () => (
     <WindowFrame width={760} height={580}>
-      <FinalView result={finalResult} />
+      <FinalView result={finalResult} onReview={() => undefined} />
     </WindowFrame>
   ),
   '1j': () => (
     <WindowFrame width={1100} height={660}>
       <HistoryView
         list={history}
-        scope={{ kind: 'session', sessionId: 1 }}
+        scope={{ kind: 'run', runId: 3 }}
         filter="all"
         search=""
         words={historyWords}
@@ -644,6 +767,19 @@ export const FRAMES: Record<string, () => ReactNode> = {
   '2e': () => (
     <WindowFrame width={560}>
       <OnboardingView view={onboardingView} />
+    </WindowFrame>
+  ),
+  '2f': () => (
+    <WindowFrame width={760} height={580}>
+      <RunSummaryView
+        summary={runQuizSummary}
+        excluded={
+          new Set(runQuizSummary.words.filter((word) => !word.selected).map((word) => word.senseId))
+        }
+        onDayQuiz={() => undefined}
+        onSubsessionQuiz={() => undefined}
+        onClose={() => undefined}
+      />
     </WindowFrame>
   ),
 };

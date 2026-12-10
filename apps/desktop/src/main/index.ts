@@ -149,7 +149,7 @@ async function bootstrap() {
     emitStatus: (status) => {
       broadcast('session:status', status);
       overlay.setSessionActive(status.state !== 'idle');
-      tray?.setActive(status.state !== 'idle');
+      tray?.setState(status.state === 'idle' ? 'idle' : status.notice ? 'attention' : 'active');
       if (status.state === 'idle') searchBar.hide();
     },
   });
@@ -217,8 +217,8 @@ async function bootstrap() {
   };
   const stopSession = async () => {
     spotify.stop();
-    const sessionId = await session.stop();
-    if (sessionId !== null) openQuizWindow(sessionId, { triage: true });
+    const runId = await session.stop();
+    if (runId !== null) openQuizWindow({ runId });
   };
   const toggleSession = () => {
     if (session.status().state === 'idle') startSession(settings.get().origin);
@@ -265,10 +265,13 @@ async function bootstrap() {
     'quiz:triage': ({ sessionId }) => quiz.triage(sessionId),
     'quiz:summary': ({ sessionId }) => quiz.summary(sessionId),
     'quiz:get': ({ sessionId, senseIds }) => quiz.create(sessionId, senseIds),
+    'quiz:run-triage': ({ runId }) => quiz.triageForRun(runId),
+    'quiz:run-summary': ({ runId }) => quiz.summaryForRun(runId),
+    'quiz:run-get': ({ runId, senseIds }) => quiz.createForRun(runId, senseIds),
     'quiz:review-mistakes': ({ quizId }) => quiz.reviewMistakes(quizId),
     'quiz:answer': ({ questionId, answer }) => quiz.answer(questionId, answer),
     'quiz:finish': ({ quizId }) => quiz.finish(quizId),
-    'quiz:open': ({ sessionId }) => openQuizWindow(sessionId),
+    'quiz:open': (args) => openQuizWindow(args),
     'pronunciation:get': ({ lemmas }) => ({ ready: pronunciations.ready(lemmas) }),
     'history:list': () => history.list(),
     'history:words': (request) => history.words(request),

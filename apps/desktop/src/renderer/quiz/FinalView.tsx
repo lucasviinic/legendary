@@ -11,6 +11,8 @@ export interface FinalViewProps {
   onHistory?: () => void;
   onClose?: () => void;
   onReview?: () => void;
+  /** Label for the dismiss button; defaults to "Fechar" */
+  closeLabel?: string;
 }
 
 function reviewNote(mistakes: number) {
@@ -20,7 +22,13 @@ function reviewNote(mistakes: number) {
     : `As ${mistakes} que você errou voltam na revisão de amanhã.`;
 }
 
-export function FinalView({ result, onHistory, onClose, onReview }: FinalViewProps) {
+export function FinalView({
+  result,
+  onHistory,
+  onClose,
+  onReview,
+  closeLabel = 'Fechar',
+}: FinalViewProps) {
   const { score, total, mistakes } = result;
   return (
     <div className="flex h-full flex-col bg-surface text-[13px] text-white">
@@ -70,9 +78,9 @@ export function FinalView({ result, onHistory, onClose, onReview }: FinalViewPro
           Ver histórico
         </button>
         <button onClick={onClose} className={`ml-auto ${SECONDARY}`}>
-          Fechar
+          {closeLabel}
         </button>
-        {mistakes.length > 0 && (
+        {mistakes.length > 0 && onReview && (
           <button
             onClick={onReview}
             className="flex h-[34px] items-center rounded-[9px] bg-white px-[18px] font-semibold text-ink"

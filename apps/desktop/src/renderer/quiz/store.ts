@@ -4,16 +4,21 @@ import type {
   QuizResult,
   QuizSummary,
   QuizView,
+  RunQuizSummary,
   TriageWord,
 } from '@melro/contracts';
 import { create } from 'zustand';
 import { api } from '../shared/api';
 
-type Phase = 'loading' | 'triage' | 'summary' | 'empty' | 'question' | 'final' | 'error';
+type Phase =
+  'loading' | 'triage' | 'summary' | 'empty' | 'question' | 'final' | 'error' | 'run-summary';
 
 interface QuizState {
   phase: Phase;
   sessionId: number;
+  /** runId is set when the quiz window was opened with a run; null for per-session flow */
+  runId: number | null;
+  runQuizSummary: RunQuizSummary | null;
   triage: TriageWord[];
   triageIndex: number;
   triageKnown: Set<number>;
@@ -26,15 +31,21 @@ interface QuizState {
   result: QuizAnswerResult | null;
   final: QuizResult | null;
   load(sessionId: number, triage?: boolean): Promise<void>;
+  /** Open the run-summary hub for the given runId */
+  loadRun(runId: number): Promise<void>;
   knowWord(): void;
   skipWord(): void;
   backWord(): void;
   finishTriage(): Promise<void>;
   toggleWord(senseId: number): void;
   start(): Promise<void>;
+  /** Start the full-run "Quiz do dia" with the given senseIds */
+  startRunQuiz(senseIds: number[]): Promise<void>;
   answer(value: string): Promise<void>;
   next(): Promise<void>;
   reviewMistakes(): Promise<void>;
+  /** Return from the FinalView to the run-summary hub (after a run quiz) */
+  backToRunSummary(): void;
   receiveQuestion(quizId: number, question: QuizQuestionView): void;
   completeQuiz(quizId: number, total: number): void;
 }
@@ -106,6 +117,9 @@ export const useQuiz = create<QuizState>((set, get) => {
     const { quiz } = get();
     if (!quiz) return;
     const final = await api().invoke('quiz:finish', { quizId: quiz.quizId });
+    // Always show FinalView so the score is visible. When the quiz came from a
+    // run (runId !== null), App renders FinalView with a "back to hub" action
+    // that returns to the run-summary phase instead of closing the window.
     set({ final, phase: 'final' });
   }
 
@@ -129,6 +143,8 @@ export const useQuiz = create<QuizState>((set, get) => {
   return {
     phase: 'loading',
     sessionId: 0,
+    runId: null,
+    runQuizSummary: null,
     triage: [],
     triageIndex: 0,
     triageKnown: new Set(),
@@ -157,6 +173,16 @@ export const useQuiz = create<QuizState>((set, get) => {
           }
         }
         await summarize(sessionId);
+      } catch {
+        set({ phase: 'error' });
+      }
+    },
+
+    async loadRun(runId) {
+      set({ phase: 'loading', runId });
+      try {
+        const runQuizSummary = await api().invoke('quiz:run-summary', { runId });
+        set({ phase: 'run-summary', runId, runQuizSummary });
       } catch {
         set({ phase: 'error' });
       }
@@ -214,6 +240,19 @@ export const useQuiz = create<QuizState>((set, get) => {
       }
     },
 
+    async startRunQuiz(senseIds) {
+      const { runId, preparing } = get();
+      if (runId === null || preparing) return;
+      set({ preparing: true });
+      try {
+        // Run triage for the whole run (may surface new unknown words)
+        await api().invoke('quiz:run-triage', { runId });
+        showQuiz(await api().invoke('quiz:run-get', { runId, senseIds }));
+      } catch {
+        set({ phase: 'error', preparing: false });
+      }
+    },
+
     async answer(value) {
       const { quiz, index, result } = get();
       const question = quiz?.questions[index];
@@ -240,6 +279,19 @@ export const useQuiz = create<QuizState>((set, get) => {
       const { final } = get();
       if (!final) return;
       showQuiz(await api().invoke('quiz:review-mistakes', { quizId: final.quizId }));
+    },
+
+    backToRunSummary() {
+      if (get().runQuizSummary === null) return;
+      set({
+        phase: 'run-summary',
+        quiz: null,
+        index: 0,
+        picked: null,
+        result: null,
+        final: null,
+        preparing: false,
+      });
     },
 
     receiveQuestion(quizId, question) {

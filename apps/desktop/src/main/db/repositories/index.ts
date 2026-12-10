@@ -4,6 +4,7 @@ import { knownRepository } from './known';
 import { pronunciationsRepository } from './pronunciations';
 import { quizzesRepository } from './quizzes';
 import { reviewsRepository } from './reviews';
+import { runsRepository } from './runs';
 import { savedRepository } from './saved';
 import { sensesRepository } from './senses';
 import { sessionWordsRepository } from './session-words';
@@ -12,6 +13,7 @@ import { settingsRepository } from './settings';
 
 export function createRepositories(db: Db) {
   return {
+    runs: runsRepository(db),
     senses: sensesRepository(db),
     sessions: sessionsRepository(db),
     sessionWords: sessionWordsRepository(db),

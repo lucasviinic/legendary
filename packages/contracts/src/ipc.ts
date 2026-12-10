@@ -10,6 +10,7 @@ import {
   QuizResultSchema,
   QuizSummarySchema,
   QuizViewSchema,
+  RunQuizSummarySchema,
   SessionStatusSchema,
   SettingsSchema,
   SettingsViewSchema,
@@ -76,6 +77,18 @@ export const invokeChannels = {
     request: z.object({ sessionId: z.number().int(), senseIds: z.array(z.number().int()) }),
     response: QuizViewSchema,
   },
+  'quiz:run-triage': {
+    request: z.object({ runId: z.number().int() }),
+    response: z.array(TriageWordSchema),
+  },
+  'quiz:run-summary': {
+    request: z.object({ runId: z.number().int() }),
+    response: RunQuizSummarySchema,
+  },
+  'quiz:run-get': {
+    request: z.object({ runId: z.number().int(), senseIds: z.array(z.number().int()) }),
+    response: QuizViewSchema,
+  },
   'quiz:review-mistakes': {
     request: z.object({ quizId: z.number().int() }),
     response: QuizViewSchema,
@@ -85,7 +98,13 @@ export const invokeChannels = {
     response: QuizAnswerResultSchema,
   },
   'quiz:finish': { request: z.object({ quizId: z.number().int() }), response: QuizResultSchema },
-  'quiz:open': { request: z.object({ sessionId: z.number().int() }), response: None },
+  'quiz:open': {
+    request: z.union([
+      z.object({ runId: z.number().int() }),
+      z.object({ sessionId: z.number().int() }),
+    ]),
+    response: None,
+  },
 
   'pronunciation:get': {
     request: z.object({ lemmas: z.array(z.string().max(60)).max(200) }),

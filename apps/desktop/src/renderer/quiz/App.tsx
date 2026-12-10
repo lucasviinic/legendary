@@ -6,12 +6,14 @@ import { FinalView } from './FinalView';
 import { MatchView } from './MatchView';
 import { NoWordsView } from './NoWordsView';
 import { choicesOf, QuestionView } from './QuestionView';
+import { RunSummaryView } from './RunSummaryView';
 import { marksSaved, spokenWord, useQuiz } from './store';
 import { SummaryView } from './SummaryView';
 import { TriageView } from './TriageView';
 
 const params = new URLSearchParams(location.search);
 const sessionId = Number(params.get('sessionId'));
+const runId = params.has('runId') ? Number(params.get('runId')) : null;
 const triage = params.has('triage');
 
 type QuizStore = ReturnType<typeof useQuiz.getState>;
@@ -51,7 +53,11 @@ export function App() {
         useQuiz.getState().completeQuiz(quizId, total),
       ),
     ];
-    void state.load(sessionId, triage);
+    if (runId !== null) {
+      void state.loadRun(runId);
+    } else {
+      void state.load(sessionId, triage);
+    }
     return () => unsubscribe.forEach((stop) => stop());
   }, []);
 
@@ -85,7 +91,12 @@ export function App() {
         return;
       }
       if (event.key === 'Enter') {
-        if (current.phase === 'summary') void current.start();
+        if (current.phase === 'run-summary' && current.runQuizSummary) {
+          const selectedSenseIds = current.runQuizSummary.words
+            .filter((word) => word.selected)
+            .map((word) => word.senseId);
+          void current.startRunQuiz(selectedSenseIds);
+        } else if (current.phase === 'summary') void current.start();
         else if (current.phase === 'question') void current.next();
         else return;
         event.preventDefault();
@@ -103,6 +114,26 @@ export function App() {
   if (state.phase === 'loading') return <Message text="Carregando…" />;
   if (state.phase === 'error') return <Message text="Não deu para abrir este quiz." />;
   if (state.phase === 'empty') return <NoWordsView onClose={closeWindow} />;
+
+  if (state.phase === 'run-summary' && state.runQuizSummary) {
+    const runSummary = state.runQuizSummary;
+    const excluded = new Set(
+      runSummary.words.filter((word) => !word.selected).map((word) => word.senseId),
+    );
+    const selectedSenseIds = runSummary.words
+      .filter((word) => word.selected)
+      .map((word) => word.senseId);
+    return (
+      <RunSummaryView
+        summary={runSummary}
+        excluded={excluded}
+        preparing={state.preparing}
+        onDayQuiz={() => void state.startRunQuiz(selectedSenseIds)}
+        onSubsessionQuiz={(sid) => void state.load(sid, true)}
+        onClose={closeWindow}
+      />
+    );
+  }
 
   const triageWord = state.phase === 'triage' ? state.triage[state.triageIndex] : undefined;
   if (triageWord) {
@@ -133,12 +164,17 @@ export function App() {
   }
 
   if (state.phase === 'final' && state.final) {
+    // A run quiz has null sessionId: QuizService.reviewMistakes throws for it,
+    // so we omit onReview (hiding the review action) and send the dismiss
+    // action back to the run-summary hub instead of closing the window.
+    const fromRun = state.runId !== null;
     return (
       <FinalView
         result={state.final}
         onHistory={() => void api().invoke('window:open', { window: 'history' })}
-        onClose={closeWindow}
-        onReview={() => void state.reviewMistakes()}
+        onClose={fromRun ? state.backToRunSummary : closeWindow}
+        onReview={fromRun ? undefined : () => void state.reviewMistakes()}
+        closeLabel={fromRun ? 'Voltar' : undefined}
       />
     );
   }

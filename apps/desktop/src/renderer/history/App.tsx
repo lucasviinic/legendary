@@ -5,7 +5,10 @@ import { audioFillState, listKey, type AudioFill } from './audio';
 import { HistoryView } from './HistoryView';
 
 const PAGE_SIZE = 500;
-const EMPTY_LIST: HistoryList = { sessions: [], counts: { all: 0, saved: 0, dueToday: 0 } };
+const EMPTY_LIST: HistoryList = {
+  runs: [],
+  counts: { all: 0, saved: 0, dueToday: 0 },
+};
 
 export function App() {
   const [list, setList] = useState<HistoryList>(EMPTY_LIST);
@@ -21,8 +24,8 @@ export function App() {
     setNow(Date.now());
     setScope((current) => {
       if (current) return current;
-      const latest = next.sessions[0];
-      return latest ? { kind: 'session', sessionId: latest.id } : { kind: 'all' };
+      const latestRun = next.runs[0];
+      return latestRun ? { kind: 'run', runId: latestRun.id } : { kind: 'all' };
     });
   }, []);
 
@@ -85,6 +88,7 @@ export function App() {
       onFilter={setFilter}
       onSearch={setSearch}
       onRetake={(sessionId) => void api().invoke('quiz:open', { sessionId })}
+      onRetakeRun={(runId) => void api().invoke('quiz:open', { runId })}
       audio={audio}
       onFill={startFill}
     />

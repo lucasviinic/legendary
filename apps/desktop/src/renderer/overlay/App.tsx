@@ -79,7 +79,7 @@ export function App() {
         <div
           data-interactive
           data-testid="status-bar"
-          className={`absolute left-1/2 -translate-x-1/2 transition-opacity duration-300 ${barMode === 'pulsing-notice' ? 'animate-notice-pulse' : ''}`}
+          className="absolute left-1/2 -translate-x-1/2 transition-opacity duration-300"
           style={{ top: safeTop + BAR_MARGIN, opacity: canFade && !barAwake ? 0.22 : 1 }}
         >
           <StatusBar
