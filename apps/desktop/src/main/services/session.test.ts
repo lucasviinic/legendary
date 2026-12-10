@@ -1625,3 +1625,37 @@ describe('song changes outside Spotify', () => {
     expect(h.repos.sessions.list()).toHaveLength(1);
   });
 });
+
+describe('subsession slicing in browser', () => {
+  const cap = (opts: {
+    text: string;
+    mediaTitle?: string;
+    source?: CaptionEvent['source'];
+  }): CaptionEvent => ({
+    text: opts.text,
+    startedAt: 1,
+    source: opts.source ?? 'netflix',
+    mediaTitle: opts.mediaTitle,
+  });
+
+  it('splits into subsessions when the video title changes', async () => {
+    h.session.start('browser');
+    h.session.handleCaption(cap({ text: 'a grumpy man', mediaTitle: 'Ep 1' }));
+    h.session.handleCaption(cap({ text: 'she was wary', mediaTitle: 'Ep 2' }));
+    const runId = await h.session.stop();
+    const subs = h.repos.sessions.listForRun(runId!);
+    expect(subs).toHaveLength(2);
+    expect(subs.map((s) => s.title)).toEqual(['Ep 1', 'Ep 2']);
+  });
+
+  it('splits when the source changes even without a title', async () => {
+    h.session.start('browser');
+    h.session.handleCaption(cap({ source: 'youtube', text: 'a grumpy man' }));
+    h.session.handleCaption(cap({ source: 'netflix', text: 'she was wary' }));
+    const runId = await h.session.stop();
+    expect(h.repos.sessions.listForRun(runId!).map((s) => s.source)).toEqual([
+      'youtube',
+      'netflix',
+    ]);
+  });
+});

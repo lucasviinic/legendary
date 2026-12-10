@@ -113,6 +113,28 @@ export class SessionService {
       this.waiting.push(() => this.handleCaption(caption));
       return;
     }
+    // Browser subsession boundary: source or title changed while a session is open.
+    if (this.origin !== 'spotify' && this.sessionId !== null) {
+      const title = caption.mediaTitle?.trim() || null;
+      const sourceChanged = caption.source !== this.source;
+      const titleChanged = title !== null && title !== this.title;
+      if (sourceChanged || titleChanged) {
+        const startedAt = this.deps.now();
+        const switching = (this.switching ?? Promise.resolve()).then(() =>
+          this.closeSubsession(startedAt),
+        );
+        this.switching = switching;
+        this.waiting.push(() => this.handleCaption(caption));
+        switching.then(() => {
+          if (this.switching !== switching) return;
+          this.switching = null;
+          const waiting = this.waiting;
+          this.waiting = [];
+          waiting.forEach((run) => run());
+        });
+        return;
+      }
+    }
     this.waitingSince = this.deps.now();
     this.hadCaption = true;
     this.captions = [...this.captions, { text: caption.text, at: this.waitingSince }].slice(
@@ -136,7 +158,9 @@ export class SessionService {
   handleSong(): Promise<void> {
     if (this.state === 'idle' || this.origin !== 'spotify') return Promise.resolve();
     const startedAt = this.deps.now();
-    const switching = (this.switching ?? Promise.resolve()).then(() => this.closeSong(startedAt));
+    const switching = (this.switching ?? Promise.resolve()).then(() =>
+      this.closeSubsession(startedAt),
+    );
     this.switching = switching;
     return switching.then(() => {
       if (this.switching !== switching) return;
@@ -201,7 +225,7 @@ export class SessionService {
     return hasWords ? runId : null;
   }
 
-  private async closeSong(startedAt: number) {
+  private async closeSubsession(startedAt: number) {
     const sessionId = this.sessionId;
     if (sessionId !== null) await this.flushWithLimit();
     const words = this.deps.vocabulary.newWords;
