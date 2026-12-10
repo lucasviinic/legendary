@@ -143,38 +143,21 @@ export class QuizService {
     return [...words.values()];
   }
 
-  triageForRun(runId: number): (TriageWord & { count: number })[] {
+  triageForRun(runId: number): TriageWord[] {
     const { repos } = this.deps;
-    const sessions = repos.sessions.listForRun(runId);
     const known = repos.known.all();
 
-    // Gather all session words, merging by senseId
-    const merged = new Map<number, MergedWord>();
-    for (const session of sessions) {
-      for (const word of repos.sessionWords.listForSession(session.id)) {
-        const existing = merged.get(word.senseId);
-        if (!existing) {
-          merged.set(word.senseId, { ...word });
-        } else {
-          existing.count += word.count;
-          if (word.firstSeenAt < existing.firstSeenAt) {
-            existing.firstSeenAt = word.firstSeenAt;
-            existing.contextSentence = word.contextSentence;
-          }
-        }
-      }
-    }
-
-    const allSenseIds = [...merged.keys()];
+    const merged = this.mergedWordsForRun(runId);
+    const allSenseIds = merged.map((word) => word.senseId);
     const senses = new Map(repos.senses.byIds(allSenseIds).map((sense) => [sense.id, sense]));
     const saved = new Set(
       allSenseIds.filter((id) => repos.saved.isSaved(id)).map((id) => senses.get(id)?.lemma),
     );
 
     // Sort by firstSeenAt ascending (order of first appearance across the run)
-    const sortedWords = [...merged.values()].sort((a, b) => a.firstSeenAt - b.firstSeenAt);
+    const sortedWords = [...merged].sort((a, b) => a.firstSeenAt - b.firstSeenAt);
 
-    const result = new Map<string, TriageWord & { count: number }>();
+    const result = new Map<string, TriageWord>();
     for (const word of sortedWords) {
       const sense = senses.get(word.senseId);
       if (!sense || result.has(sense.lemma) || known.has(sense.lemma) || saved.has(sense.lemma)) {
@@ -187,7 +170,6 @@ export class QuizService {
         cefr: sense.cefr as TriageWord['cefr'],
         translation: sense.translation,
         sentence: word.contextSentence,
-        count: word.count,
       });
     }
     return [...result.values()];

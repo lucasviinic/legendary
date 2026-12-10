@@ -685,12 +685,23 @@ function seedRun(harness: Harness) {
 }
 
 describe('triageForRun', () => {
-  it('unions subsessions deduplicating by senseId (summing count)', () => {
+  it('unions subsessions deduplicating by senseId', () => {
     const { run, senseA, senseB } = seedRun(h);
     const triage = h.quiz.triageForRun(run.id);
-    const laconic = triage.find((w) => w.senseId === senseA.id)!;
-    expect(laconic.count).toBe(3);
+    // senseA appears in two subsessions — it must collapse to a single entry.
     expect(triage.map((w) => w.senseId).sort()).toEqual([senseA.id, senseB.id].sort());
+    expect(triage.filter((w) => w.senseId === senseA.id)).toHaveLength(1);
+  });
+
+  it('returns objects that match the TriageWord shape (no count key leaks to the renderer)', () => {
+    const { run, senseA } = seedRun(h);
+    const triage = h.quiz.triageForRun(run.id);
+    const laconic = triage.find((w) => w.senseId === senseA.id)!;
+    // The quiz:run-triage contract is TriageWord[]; a leaked `count` field is a contract violation.
+    expect(Object.keys(laconic).sort()).toEqual(
+      ['cefr', 'pos', 'senseId', 'sentence', 'translation', 'word'].sort(),
+    );
+    expect('count' in laconic).toBe(false);
   });
 
   it('keeps the context from the earliest firstSeenAt when deduplicating', () => {
@@ -714,6 +725,13 @@ describe('summaryForRun', () => {
     const summary = h.quiz.summaryForRun(run.id);
     expect(summary.durationMs).toBe(120_000);
     expect(summary.words.length).toBeGreaterThan(0);
+  });
+
+  it('sums counts across subsessions so the more frequent word ranks first', () => {
+    // senseA (laconic) has count 1 + 2 = 3 across two subsessions; senseB (terse) has count 1.
+    const { run, senseA } = seedRun(h);
+    const summary = h.quiz.summaryForRun(run.id);
+    expect(summary.words[0]?.senseId).toBe(senseA.id);
   });
 });
 
