@@ -13,16 +13,26 @@ import type { Db } from '../client';
 
 const LEVELS = new Set(['B1', 'B2', 'C1']);
 
-const answeredWhere = (sessionId: number | null) =>
-  sessionId === null ? sql`` : sql`and ${quizzes.sessionId} = ${sessionId}`;
+// Narrows the quiz subqueries to the quizzes of a scope. `null` counts every quiz;
+// a single session id matches `quizzes.sessionId`; a run matches both its subsessions'
+// quizzes and any run-level quiz tied to it via `quizzes.runId`.
+type QuizScope = { sessionId: number } | { runId: number; sessionIds: number[] } | null;
+
+const quizScopeWhere = (scope: QuizScope) => {
+  if (scope === null) return sql``;
+  if ('sessionId' in scope) return sql`and ${quizzes.sessionId} = ${scope.sessionId}`;
+  const bySession =
+    scope.sessionIds.length > 0 ? sql`${inArray(quizzes.sessionId, scope.sessionIds)}` : sql`0 = 1`;
+  return sql`and (${bySession} or ${eq(quizzes.runId, scope.runId)})`;
+};
 
 export function historyRepository(db: Db) {
-  const answered = (sessionId: number | null) =>
+  const answered = (scope: QuizScope) =>
     sql<number>`(select count(*) from ${quizQuestions} join ${quizzes} on ${quizzes.id} = ${quizQuestions.quizId}
-      where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} is not null ${answeredWhere(sessionId)})`;
-  const correct = (sessionId: number | null) =>
+      where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} is not null ${quizScopeWhere(scope)})`;
+  const correct = (scope: QuizScope) =>
     sql<number>`(select count(*) from ${quizQuestions} join ${quizzes} on ${quizzes.id} = ${quizQuestions.quizId}
-      where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} = 1 ${answeredWhere(sessionId)})`;
+      where ${quizQuestions.senseId} = ${wordSenses.id} and ${quizQuestions.correct} = 1 ${quizScopeWhere(scope)})`;
 
   function sessionIdsForRun(runId: number): number[] {
     return db
@@ -33,21 +43,30 @@ export function historyRepository(db: Db) {
       .map((row) => row.id);
   }
 
+  function quizScopeFor(scope: PronunciationFill['scope']): QuizScope {
+    if (scope.kind === 'session') return { sessionId: scope.sessionId };
+    if (scope.kind === 'run')
+      return { runId: scope.runId, sessionIds: sessionIdsForRun(scope.runId) };
+    return null;
+  }
+
   function conditions(request: PronunciationFill, endOfToday: number): SQL[] {
     const { scope, filter, search } = request;
-    const sessionId = scope.kind === 'session' ? scope.sessionId : null;
     const list: SQL[] = [];
 
     if (scope.kind === 'run') {
       const ids = sessionIdsForRun(scope.runId);
       list.push(ids.length > 0 ? inArray(sessionWords.sessionId, ids) : sql`1 = 0`);
-    } else if (sessionId !== null) {
-      list.push(eq(sessionWords.sessionId, sessionId));
+    } else if (scope.kind === 'session') {
+      list.push(eq(sessionWords.sessionId, scope.sessionId));
     }
     if (scope.kind === 'saved' || filter === 'saved')
       list.push(sql`${savedWords.senseId} is not null`);
     if (scope.kind === 'due') list.push(lte(reviews.dueAt, endOfToday));
-    if (filter === 'wrong') list.push(sql`${answered(sessionId)} > ${correct(sessionId)}`);
+    if (filter === 'wrong') {
+      const quizScope = quizScopeFor(scope);
+      list.push(sql`${answered(quizScope)} > ${correct(quizScope)}`);
+    }
     if (LEVELS.has(filter)) list.push(eq(wordSenses.cefr, filter));
     if (search.trim()) {
       const pattern = `%${search
@@ -66,7 +85,7 @@ export function historyRepository(db: Db) {
       request: HistoryWordsRequest,
       endOfToday: number,
     ): { rows: HistoryWord[]; total: number } {
-      const sessionId = request.scope.kind === 'session' ? request.scope.sessionId : null;
+      const quizScope = quizScopeFor(request.scope);
       const where = and(...conditions(request, endOfToday));
 
       const rows = db
@@ -75,8 +94,8 @@ export function historyRepository(db: Db) {
           lemma: wordSenses.lemma,
           translation: wordSenses.translation,
           seen: sql<number>`sum(${sessionWords.count})`,
-          correct: correct(sessionId),
-          answered: answered(sessionId),
+          correct: correct(quizScope),
+          answered: answered(quizScope),
           cefr: wordSenses.cefr,
           dueAt: reviews.dueAt,
           savedAt: savedWords.savedAt,

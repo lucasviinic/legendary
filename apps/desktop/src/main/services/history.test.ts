@@ -290,4 +290,75 @@ describe('history words', () => {
     expect(seven.seen).toBe(3);
     expect(total).toBe(2);
   });
+
+  it('escopa correct/answered da corrida só às respostas da própria corrida', () => {
+    const shared = h.repos.senses.insert({
+      lemma: 'shared',
+      pos: 'noun',
+      translation: 't-shared',
+      explanation: 'e',
+      exampleEn: 'x',
+      examplePt: 'y',
+      cefr: 'B2',
+      provider: 'gemini',
+    }).id;
+
+    // Two runs, each with one subsession that saw `shared`.
+    const seedRun = () => {
+      const run = h.repos.runs.create(h.clock.now);
+      const sub = h.repos.sessions.create({
+        runId: run.id,
+        title: 'S',
+        source: 'netflix',
+        startedAt: h.clock.now,
+      });
+      h.repos.sessionWords.upsert({
+        sessionId: sub.id,
+        senseId: shared,
+        count: 1,
+        contextSentence: 's',
+        firstSeenAt: h.clock.now,
+        searched: false,
+      });
+      return run;
+    };
+    const runA = seedRun();
+    const runB = seedRun();
+
+    // Answer the shared sense in each run's run-level quiz.
+    const answerForRun = (runId: number, correct: boolean) => {
+      const quiz = h.repos.quizzes.createForRun(runId, h.clock.now);
+      const question = h.repos.quizzes.addQuestion({
+        quizId: quiz.id,
+        senseId: shared,
+        type: 'mc_en_pt',
+        payloadJson: '{}',
+      });
+      h.repos.quizzes.recordAnswer(question.id, 'x', correct);
+    };
+    // Run A: one correct answer.
+    answerForRun(runA.id, true);
+    // Run B: two answers, both wrong — must NOT leak into run A's stats.
+    answerForRun(runB.id, false);
+    answerForRun(runB.id, false);
+
+    const endOfToday = new Date(h.clock.now).setHours(23, 59, 59, 999);
+    const rowA = h.repos.history
+      .words(
+        { scope: { kind: 'run', runId: runA.id }, filter: 'all', search: '', limit: 50, offset: 0 },
+        endOfToday,
+      )
+      .rows.find((r) => r.senseId === shared)!;
+    expect(rowA.answered).toBe(1);
+    expect(rowA.correct).toBe(1);
+
+    const rowB = h.repos.history
+      .words(
+        { scope: { kind: 'run', runId: runB.id }, filter: 'all', search: '', limit: 50, offset: 0 },
+        endOfToday,
+      )
+      .rows.find((r) => r.senseId === shared)!;
+    expect(rowB.answered).toBe(2);
+    expect(rowB.correct).toBe(0);
+  });
 });
