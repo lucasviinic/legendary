@@ -28,6 +28,7 @@ export class SessionService {
   private state: SessionStatus['state'] = 'idle';
   private origin: CaptureOrigin = 'browser';
   private source: Source | null = null;
+  private runId: number | null = null;
   private sessionId: number | null = null;
   private title: string | null = null;
   private startedAt = 0;
@@ -67,6 +68,7 @@ export class SessionService {
     this.state = 'active';
     this.origin = origin;
     this.source = null;
+    this.runId = this.deps.repos.runs.create(now).id;
     this.sessionId = null;
     this.title = null;
     this.startedAt = now;
@@ -177,15 +179,20 @@ export class SessionService {
     const elapsed = this.elapsed();
     const newWords = this.deps.vocabulary.newWords;
     const sessionId = this.sessionId;
+    const runId = this.runId;
 
     await this.flushWithLimit();
     this.deps.vocabulary.end();
+    const endedAt = this.origin === 'spotify' ? this.deps.now() : this.startedAt + elapsed;
     if (sessionId !== null) {
-      const endedAt = this.origin === 'spotify' ? this.deps.now() : this.startedAt + elapsed;
       this.deps.repos.sessions.end(sessionId, endedAt);
+    }
+    if (runId !== null) {
+      this.deps.repos.runs.end(runId, endedAt);
     }
 
     this.state = 'idle';
+    this.runId = null;
     this.watchedMs = 0;
     this.source = null;
     this.deps.vocabulary.begin();
@@ -223,6 +230,8 @@ export class SessionService {
     const title = caption.mediaTitle?.trim() || null;
     if (this.sessionId === null) {
       const row = this.deps.repos.sessions.create({
+        // runId is set when start() creates the run; it must exist by the time a caption arrives.
+        runId: this.runId!,
         title: title ?? UNTITLED,
         source: caption.source,
         startedAt: this.rowStartedAt,

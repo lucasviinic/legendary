@@ -11,7 +11,9 @@ let h: Harness;
 const WORDS = ['reckon', 'grumpy', 'wary', 'hunch'] as const;
 
 function seedSession(harness: Harness, words: readonly string[] = WORDS): number {
+  const run = harness.repos.runs.create(harness.clock.now);
   const sessionId = harness.repos.sessions.create({
+    runId: run.id,
     title: 'Northbound · T1E3',
     source: 'netflix',
     startedAt: harness.clock.now,
@@ -146,7 +148,9 @@ describe('summary', () => {
 describe('words to sort at the end of the session', () => {
   let sessionId: number;
   beforeEach(() => {
+    const run = h.repos.runs.create(h.clock.now);
     sessionId = h.repos.sessions.create({
+      runId: run.id,
       title: 'Northbound · T1E3',
       source: 'netflix',
       startedAt: h.clock.now,

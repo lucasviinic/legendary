@@ -48,13 +48,18 @@ function answerQuestion(senseId: number, correct: boolean, session = sessionId) 
   h.repos.quizzes.recordAnswer(question.id, 'x', correct);
 }
 
+function makeSession(
+  title: string,
+  source: 'netflix' | 'youtube' | 'spotify' | 'audio',
+  startedAt: number,
+) {
+  const run = h.repos.runs.create(startedAt);
+  return h.repos.sessions.create({ runId: run.id, title, source, startedAt });
+}
+
 beforeEach(() => {
   h = createHarness();
-  sessionId = h.repos.sessions.create({
-    title: 'Northbound',
-    source: 'netflix',
-    startedAt: h.clock.now,
-  }).id;
+  sessionId = makeSession('Northbound', 'netflix', h.clock.now).id;
   h.repos.sessions.end(sessionId, h.clock.now + 42 * 60_000);
   sense = {
     reckon: addWord('reckon', 'B2', 3),
@@ -69,7 +74,7 @@ const lemmas = (result: { rows: { lemma: string }[] }) =>
 
 describe('history list', () => {
   it('lists sessions, newest first, with duration and word count', () => {
-    h.repos.sessions.create({ title: 'Older', source: 'youtube', startedAt: h.clock.now - DAY_MS });
+    makeSession('Older', 'youtube', h.clock.now - DAY_MS);
     const { sessions } = h.history.list();
     expect(sessions.map((session) => session.title)).toEqual(['Northbound', 'Older']);
     expect(sessions[0]).toMatchObject({ durationMs: 42 * 60_000, wordCount: 3, quiz: null });
@@ -126,11 +131,7 @@ describe('history words', () => {
   });
 
   it('adds up appearances across sessions', () => {
-    const other = h.repos.sessions.create({
-      title: 'Other',
-      source: 'netflix',
-      startedAt: h.clock.now,
-    }).id;
+    const other = makeSession('Other', 'netflix', h.clock.now).id;
     h.repos.sessionWords.upsert({
       sessionId: other,
       senseId: sense.reckon!,
@@ -143,11 +144,7 @@ describe('history words', () => {
   });
 
   it('limits to one session', () => {
-    const other = h.repos.sessions.create({
-      title: 'Other',
-      source: 'netflix',
-      startedAt: h.clock.now,
-    }).id;
+    const other = makeSession('Other', 'netflix', h.clock.now).id;
     addWord('hunch', 'B2', 1, other);
     h.repos.sessionWords.upsert({
       sessionId: other,

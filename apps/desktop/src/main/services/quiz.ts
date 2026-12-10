@@ -232,7 +232,8 @@ export class QuizService {
 
     return {
       quizId,
-      sessionId: quiz.sessionId,
+      // sessionId is nullable in the DB but session-based quizzes always have one set.
+      sessionId: quiz.sessionId!,
       score,
       total: rows.length,
       mistakes: parsed
@@ -245,6 +246,7 @@ export class QuizService {
     const { repos } = this.deps;
     const quiz = repos.quizzes.byId(quizId);
     if (!quiz) throw new Error(`Quiz ${quizId} não encontrado.`);
+    if (quiz.sessionId === null) throw new Error(`Quiz ${quizId} não tem sessão associada.`);
 
     const senseIds = new Set<number>();
     for (const row of repos.quizzes.questions(quizId)) {
