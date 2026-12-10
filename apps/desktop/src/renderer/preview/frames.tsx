@@ -5,6 +5,7 @@ import type {
   QuizQuestionView,
   QuizResult,
   QuizSummary,
+  RunQuizSummary,
   SessionStatus,
   SettingsView as View,
   TriageWord,
@@ -20,6 +21,7 @@ import { FinalView } from '../quiz/FinalView';
 import { MatchView } from '../quiz/MatchView';
 import { NoWordsView } from '../quiz/NoWordsView';
 import { QuestionView } from '../quiz/QuestionView';
+import { RunSummaryView } from '../quiz/RunSummaryView';
 import { SummaryView } from '../quiz/SummaryView';
 import { TriageView } from '../quiz/TriageView';
 import { SearchBar } from '../search/SearchBar';
@@ -188,6 +190,39 @@ const summary: QuizSummary = {
     translation,
     selected: word !== 'figure out' && word !== 'mess up',
   })),
+};
+
+const RUN_STARTED = new Date(2026, 10, 6, 19, 0).getTime();
+
+const runQuizSummary: RunQuizSummary = {
+  runId: 1,
+  title: 'Corrida de 06/11/2026',
+  startedAt: RUN_STARTED,
+  durationMs: 65 * 60_000 + 18_000,
+  newWords: 23,
+  maxQuestions: 10,
+  words: WORDS.map(([word, translation], index) => ({
+    senseId: index,
+    word,
+    translation,
+    selected: word !== 'figure out' && word !== 'mess up',
+  })),
+  subsessions: [
+    {
+      sessionId: 1,
+      title: 'Northbound · T1E3',
+      source: 'netflix',
+      durationMs: 42 * 60_000 + 18_000,
+      newWords: 18,
+    },
+    {
+      sessionId: 2,
+      title: 'How tides actually work',
+      source: 'youtube',
+      durationMs: 14 * 60_000,
+      newWords: 5,
+    },
+  ],
 };
 
 const cloze: QuizQuestionView = {
@@ -645,6 +680,19 @@ export const FRAMES: Record<string, () => ReactNode> = {
   '2e': () => (
     <WindowFrame width={560}>
       <OnboardingView view={onboardingView} />
+    </WindowFrame>
+  ),
+  '2f': () => (
+    <WindowFrame width={760} height={580}>
+      <RunSummaryView
+        summary={runQuizSummary}
+        excluded={
+          new Set(runQuizSummary.words.filter((word) => !word.selected).map((word) => word.senseId))
+        }
+        onDayQuiz={() => undefined}
+        onSubsessionQuiz={() => undefined}
+        onClose={() => undefined}
+      />
     </WindowFrame>
   ),
 };

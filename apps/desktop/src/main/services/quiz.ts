@@ -9,6 +9,7 @@ import {
   type QuizResult,
   type QuizSummary,
   type QuizView,
+  type RunQuizSummary,
   type TriageWord,
 } from '@melro/contracts';
 import {
@@ -175,7 +176,7 @@ export class QuizService {
     return [...result.values()];
   }
 
-  summaryForRun(runId: number): QuizSummary {
+  summaryForRun(runId: number): RunQuizSummary {
     const { repos } = this.deps;
     const run = repos.runs.byId(runId);
     if (!run) throw new Error(`Corrida ${runId} não encontrada.`);
@@ -223,14 +224,35 @@ export class QuizService {
       year: 'numeric',
     });
 
+    const subsessionRows = repos.sessions.listForRun(runId);
+    const subsessions = subsessionRows.map((session) => {
+      const sessionWords = repos.sessionWords.listForSession(session.id);
+      const sessionSenseIds = sessionWords.map((w) => w.senseId);
+      const sessionSenses = new Map(
+        repos.senses.byIds(sessionSenseIds).map((sense) => [sense.id, sense]),
+      );
+      const newWordsForSession = sessionWords.filter((w) => {
+        const sense = sessionSenses.get(w.senseId);
+        return sense !== undefined && !known.has(sense.lemma);
+      }).length;
+      return {
+        sessionId: session.id,
+        title: session.title,
+        source: session.source,
+        durationMs: session.endedAt === null ? 0 : session.endedAt - session.startedAt,
+        newWords: newWordsForSession,
+      };
+    });
+
     return {
-      sessionId: 0,
+      runId,
       title: `Corrida de ${runDate}`,
+      startedAt: run.startedAt,
       durationMs,
       newWords: merged.filter((word) => isNew(word.senseId)).length,
-      savedWords: 0,
       maxQuestions,
       words,
+      subsessions,
     };
   }
 

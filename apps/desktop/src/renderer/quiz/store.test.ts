@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { QuizQuestionView, QuizResult, QuizSummary, QuizView } from '@melro/contracts';
+import type {
+  QuizQuestionView,
+  QuizResult,
+  QuizSummary,
+  QuizView,
+  RunQuizSummary,
+} from '@melro/contracts';
 import { spokenWord, useQuiz } from './store';
 
 const question = (id: number): QuizQuestionView => ({
@@ -22,12 +28,44 @@ const summary: QuizSummary = {
   words: [{ senseId: 1, word: 'reckon', translation: 'achar', selected: true }],
 };
 
+const runSummary: RunQuizSummary = {
+  runId: 1,
+  title: 'Corrida de 10/12/2026',
+  startedAt: 1733788800000,
+  durationMs: 90 * 60_000,
+  newWords: 10,
+  maxQuestions: 10,
+  words: [
+    { senseId: 7, word: 'reckon', translation: 'achar', selected: true },
+    { senseId: 8, word: 'grumpy', translation: 'mal-humorado', selected: true },
+  ],
+  subsessions: [
+    {
+      sessionId: 10,
+      title: 'Northbound · T1E3',
+      source: 'netflix',
+      durationMs: 42 * 60_000,
+      newWords: 5,
+    },
+    {
+      sessionId: 11,
+      title: 'How tides actually work',
+      source: 'youtube',
+      durationMs: 14 * 60_000,
+      newWords: 5,
+    },
+  ],
+};
+
 const final: QuizResult = { quizId: 7, sessionId: 1, score: 1, total: 1, mistakes: [] };
 
 let reply: QuizView;
 const invoke = vi.fn(async (channel: string) => {
   if (channel === 'quiz:summary') return summary;
+  if (channel === 'quiz:run-summary') return runSummary;
+  if (channel === 'quiz:run-triage') return [];
   if (channel === 'quiz:get') return reply;
+  if (channel === 'quiz:run-get') return reply;
   if (channel === 'quiz:answer') return { correct: true };
   if (channel === 'quiz:finish') return final;
   return undefined;
@@ -44,7 +82,16 @@ async function startQuiz(view: QuizView) {
 beforeEach(() => {
   invoke.mockClear();
   vi.stubGlobal('window', { melro: { invoke, on: () => () => undefined } });
-  useQuiz.setState({ quiz: null, index: 0, result: null, final: null, preparing: false });
+  useQuiz.setState({
+    quiz: null,
+    index: 0,
+    result: null,
+    final: null,
+    preparing: false,
+    runId: null,
+    runQuizSummary: null,
+    phase: 'loading',
+  });
 });
 
 describe('quiz arriving in parts', () => {
@@ -134,5 +181,41 @@ describe('spokenWord', () => {
     expect(spokenWord(state())).toBeNull();
     useQuiz.setState({ phase: 'summary' });
     expect(spokenWord(state())).toBeNull();
+  });
+});
+
+describe('run quiz flow', () => {
+  it('loadRun fetches run-summary and shows run-summary phase', async () => {
+    await state().loadRun(1);
+    expect(invoke).toHaveBeenCalledWith('quiz:run-summary', { runId: 1 });
+    expect(state().phase).toBe('run-summary');
+    expect(state().runId).toBe(1);
+    expect(state().runQuizSummary).toMatchObject({ runId: 1, title: 'Corrida de 10/12/2026' });
+  });
+
+  it('startRunQuiz calls quiz:run-triage then quiz:run-get with the given senseIds', async () => {
+    reply = { quizId: 20, questions: [question(1)], total: 1 };
+    await state().loadRun(1);
+    await state().startRunQuiz([7, 8]);
+    expect(invoke).toHaveBeenCalledWith('quiz:run-triage', { runId: 1 });
+    expect(invoke).toHaveBeenCalledWith('quiz:run-get', { runId: 1, senseIds: [7, 8] });
+    expect(state().phase).toBe('question');
+  });
+
+  it('startSubsessionQuiz calls quiz:triage then quiz:get for the given sessionId', async () => {
+    reply = { quizId: 21, questions: [question(1)], total: 1 };
+    await state().loadRun(1);
+    await state().startSubsessionQuiz(10, [7]);
+    expect(invoke).toHaveBeenCalledWith('quiz:get', { sessionId: 10, senseIds: [7] });
+    expect(state().phase).toBe('question');
+  });
+
+  it('after finishing a run quiz, phase returns to run-summary', async () => {
+    reply = { quizId: 22, questions: [question(1)], total: 1 };
+    await state().loadRun(1);
+    await state().startRunQuiz([7]);
+    await state().answer('a');
+    await state().next();
+    expect(state().phase).toBe('run-summary');
   });
 });

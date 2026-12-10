@@ -150,6 +150,27 @@ export const QuizSummarySchema = z.object({
 });
 export type QuizSummary = z.infer<typeof QuizSummarySchema>;
 
+export const RunSubsessionSchema = z.object({
+  sessionId: z.number().int(),
+  title: z.string(),
+  source: z.string(),
+  durationMs: z.number().nonnegative(),
+  newWords: z.number().int().nonnegative(),
+});
+export type RunSubsession = z.infer<typeof RunSubsessionSchema>;
+
+export const RunQuizSummarySchema = z.object({
+  runId: z.number().int(),
+  title: z.string(),
+  startedAt: z.number(),
+  durationMs: z.number().nonnegative(),
+  newWords: z.number().int().nonnegative(),
+  maxQuestions: z.number().int().positive(),
+  words: z.array(QuizSummaryWordSchema),
+  subsessions: z.array(RunSubsessionSchema),
+});
+export type RunQuizSummary = z.infer<typeof RunQuizSummarySchema>;
+
 export const QuizQuestionViewSchema = z.object({
   id: z.number().int(),
   type: QuestionTypeSchema,

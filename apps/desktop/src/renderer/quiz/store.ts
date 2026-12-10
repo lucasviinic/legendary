@@ -4,16 +4,21 @@ import type {
   QuizResult,
   QuizSummary,
   QuizView,
+  RunQuizSummary,
   TriageWord,
 } from '@melro/contracts';
 import { create } from 'zustand';
 import { api } from '../shared/api';
 
-type Phase = 'loading' | 'triage' | 'summary' | 'empty' | 'question' | 'final' | 'error';
+type Phase =
+  'loading' | 'triage' | 'summary' | 'empty' | 'question' | 'final' | 'error' | 'run-summary';
 
 interface QuizState {
   phase: Phase;
   sessionId: number;
+  /** runId is set when the quiz window was opened with a run; null for per-session flow */
+  runId: number | null;
+  runQuizSummary: RunQuizSummary | null;
   triage: TriageWord[];
   triageIndex: number;
   triageKnown: Set<number>;
@@ -26,12 +31,18 @@ interface QuizState {
   result: QuizAnswerResult | null;
   final: QuizResult | null;
   load(sessionId: number, triage?: boolean): Promise<void>;
+  /** Open the run-summary hub for the given runId */
+  loadRun(runId: number): Promise<void>;
   knowWord(): void;
   skipWord(): void;
   backWord(): void;
   finishTriage(): Promise<void>;
   toggleWord(senseId: number): void;
   start(): Promise<void>;
+  /** Start the full-run "Quiz do dia" with the given senseIds */
+  startRunQuiz(senseIds: number[]): Promise<void>;
+  /** Start a per-subsession quiz for sessionId with the given senseIds */
+  startSubsessionQuiz(sessionId: number, senseIds: number[]): Promise<void>;
   answer(value: string): Promise<void>;
   next(): Promise<void>;
   reviewMistakes(): Promise<void>;
@@ -103,10 +114,15 @@ export const useQuiz = create<QuizState>((set, get) => {
   }
 
   async function finish() {
-    const { quiz } = get();
+    const { quiz, runId } = get();
     if (!quiz) return;
     const final = await api().invoke('quiz:finish', { quizId: quiz.quizId });
-    set({ final, phase: 'final' });
+    // If we came from a run, return to the run-summary hub instead of staying on final
+    if (runId !== null) {
+      set({ final, phase: 'run-summary' });
+    } else {
+      set({ final, phase: 'final' });
+    }
   }
 
   function showQuiz(quiz: QuizView) {
@@ -129,6 +145,8 @@ export const useQuiz = create<QuizState>((set, get) => {
   return {
     phase: 'loading',
     sessionId: 0,
+    runId: null,
+    runQuizSummary: null,
     triage: [],
     triageIndex: 0,
     triageKnown: new Set(),
@@ -157,6 +175,16 @@ export const useQuiz = create<QuizState>((set, get) => {
           }
         }
         await summarize(sessionId);
+      } catch {
+        set({ phase: 'error' });
+      }
+    },
+
+    async loadRun(runId) {
+      set({ phase: 'loading', runId });
+      try {
+        const runQuizSummary = await api().invoke('quiz:run-summary', { runId });
+        set({ phase: 'run-summary', runId, runQuizSummary });
       } catch {
         set({ phase: 'error' });
       }
@@ -206,6 +234,30 @@ export const useQuiz = create<QuizState>((set, get) => {
       if (!summary || preparing) return;
       const senseIds = summary.words.map((word) => word.senseId).filter((id) => !excluded.has(id));
       if (senseIds.length === 0) return;
+      set({ preparing: true });
+      try {
+        showQuiz(await api().invoke('quiz:get', { sessionId, senseIds }));
+      } catch {
+        set({ phase: 'error', preparing: false });
+      }
+    },
+
+    async startRunQuiz(senseIds) {
+      const { runId, preparing } = get();
+      if (runId === null || preparing) return;
+      set({ preparing: true });
+      try {
+        // Run triage for the whole run (may surface new unknown words)
+        await api().invoke('quiz:run-triage', { runId });
+        showQuiz(await api().invoke('quiz:run-get', { runId, senseIds }));
+      } catch {
+        set({ phase: 'error', preparing: false });
+      }
+    },
+
+    async startSubsessionQuiz(sessionId, senseIds) {
+      const { preparing } = get();
+      if (preparing) return;
       set({ preparing: true });
       try {
         showQuiz(await api().invoke('quiz:get', { sessionId, senseIds }));

@@ -10,6 +10,7 @@ import {
   QuizResultSchema,
   QuizSummarySchema,
   QuizViewSchema,
+  RunQuizSummarySchema,
   SessionStatusSchema,
   SettingsSchema,
   SettingsViewSchema,
@@ -82,7 +83,7 @@ export const invokeChannels = {
   },
   'quiz:run-summary': {
     request: z.object({ runId: z.number().int() }),
-    response: QuizSummarySchema,
+    response: RunQuizSummarySchema,
   },
   'quiz:run-get': {
     request: z.object({ runId: z.number().int(), senseIds: z.array(z.number().int()) }),
