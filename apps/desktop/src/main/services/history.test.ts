@@ -103,6 +103,77 @@ describe('history list', () => {
     });
     expect(h.history.list().counts).toEqual({ all: 3, saved: 1, dueToday: 1 });
   });
+
+  it('agrupa as subsessões sob a corrida', () => {
+    // Create a run with two subsessions (youtube + netflix)
+    const run = h.repos.runs.create(h.clock.now + 1000);
+    const sub1 = h.repos.sessions.create({
+      runId: run.id,
+      title: 'Sub1',
+      source: 'youtube',
+      startedAt: h.clock.now + 1000,
+    });
+    const sub2 = h.repos.sessions.create({
+      runId: run.id,
+      title: 'Sub2',
+      source: 'netflix',
+      startedAt: h.clock.now + 2000,
+    });
+    // Seed two distinct senses: senseA in sub1 only, senseB in both sub1 and sub2
+    // → distinct senses = 2 (not 3 if we naively sum)
+    const senseA = h.repos.senses.insert({
+      lemma: 'alpha',
+      pos: 'noun',
+      translation: 't-alpha',
+      explanation: 'e',
+      exampleEn: 'x',
+      examplePt: 'y',
+      cefr: 'B1',
+      provider: 'gemini',
+    });
+    const senseB = h.repos.senses.insert({
+      lemma: 'beta',
+      pos: 'noun',
+      translation: 't-beta',
+      explanation: 'e',
+      exampleEn: 'x',
+      examplePt: 'y',
+      cefr: 'B2',
+      provider: 'gemini',
+    });
+    h.repos.sessionWords.upsert({
+      sessionId: sub1.id,
+      senseId: senseA.id,
+      count: 1,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+    h.repos.sessionWords.upsert({
+      sessionId: sub1.id,
+      senseId: senseB.id,
+      count: 1,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+    h.repos.sessionWords.upsert({
+      sessionId: sub2.id,
+      senseId: senseB.id,
+      count: 2,
+      contextSentence: 's',
+      firstSeenAt: h.clock.now,
+      searched: false,
+    });
+
+    const { runs } = h.history.list();
+    // beforeEach creates one run; this test adds a second — 2 total
+    const target = runs.find((r) => r.id === run.id)!;
+    expect(target).toBeDefined();
+    expect(target.subsessions).toHaveLength(2);
+    expect(target.sources).toEqual(['youtube', 'netflix']);
+    expect(target.wordCount).toBe(2); // distinct senses, not sum of subsession counts
+  });
 });
 
 describe('history words', () => {

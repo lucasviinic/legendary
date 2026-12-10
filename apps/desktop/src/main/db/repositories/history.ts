@@ -171,6 +171,17 @@ export function historyRepository(db: Db) {
       return row?.total ?? 0;
     },
 
+    wordCountForRun(runId: number): number {
+      const ids = sessionIdsForRun(runId);
+      if (ids.length === 0) return 0;
+      const row = db
+        .select({ total: sql<number>`count(distinct ${sessionWords.senseId})` })
+        .from(sessionWords)
+        .where(inArray(sessionWords.sessionId, ids))
+        .get();
+      return row?.total ?? 0;
+    },
+
     questionCount(quizId: number): number {
       const row = db
         .select({ total: count() })

@@ -275,6 +275,7 @@ const session = (
 
 const history: HistoryList = {
   counts: { all: 214, saved: 31, dueToday: 9 },
+  runs: [],
   sessions: [
     {
       ...session(1, 'Northbound · T1E3', 'netflix', 0, 42, 18, { score: 8, total: 10 }),

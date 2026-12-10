@@ -5,7 +5,11 @@ import { audioFillState, listKey, type AudioFill } from './audio';
 import { HistoryView } from './HistoryView';
 
 const PAGE_SIZE = 500;
-const EMPTY_LIST: HistoryList = { sessions: [], counts: { all: 0, saved: 0, dueToday: 0 } };
+const EMPTY_LIST: HistoryList = {
+  sessions: [],
+  runs: [],
+  counts: { all: 0, saved: 0, dueToday: 0 },
+};
 
 export function App() {
   const [list, setList] = useState<HistoryList>(EMPTY_LIST);
