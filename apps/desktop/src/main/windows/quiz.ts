@@ -3,7 +3,17 @@ import { loadPage, normalWindowOptions } from './common';
 
 let current: BrowserWindow | null = null;
 
-export function openQuizWindow(sessionId: number, { triage = false } = {}): void {
+export type QuizWindowArgs = { runId: number } | { sessionId: number; triage?: boolean };
+
+/** Pure helper: builds the URL query params for the quiz window. Exported for testing. */
+export function quizWindowQuery(args: QuizWindowArgs): Record<string, string> {
+  if ('runId' in args) {
+    return { runId: String(args.runId) };
+  }
+  return { sessionId: String(args.sessionId), ...(args.triage && { triage: '1' }) };
+}
+
+export function openQuizWindow(args: QuizWindowArgs): void {
   current?.close();
   const window = new BrowserWindow({
     ...normalWindowOptions,
@@ -20,6 +30,6 @@ export function openQuizWindow(sessionId: number, { triage = false } = {}): void
     window.show();
     app.focus({ steal: true });
   });
-  loadPage(window, 'quiz', { sessionId: String(sessionId), ...(triage && { triage: '1' }) });
+  loadPage(window, 'quiz', quizWindowQuery(args));
   current = window;
 }

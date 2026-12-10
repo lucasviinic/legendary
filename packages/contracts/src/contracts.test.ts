@@ -256,6 +256,23 @@ describe('IPC channels', () => {
   it('accepts a missing payload on channels without one', () => {
     expect(invokeChannels['session:stop'].request.parse(undefined)).toBeUndefined();
   });
+
+  it('quiz:open accepts { runId } to open a run summary', () => {
+    const { request } = invokeChannels['quiz:open'];
+    expect(request.parse({ runId: 42 })).toEqual({ runId: 42 });
+  });
+
+  it('quiz:open accepts { sessionId } to open a per-session quiz', () => {
+    const { request } = invokeChannels['quiz:open'];
+    expect(request.parse({ sessionId: 7 })).toEqual({ sessionId: 7 });
+  });
+
+  it('quiz:open rejects payloads with neither runId nor sessionId', () => {
+    const { request } = invokeChannels['quiz:open'];
+    expect(() => request.parse({})).toThrow();
+    expect(() => request.parse({ quizId: 1 })).toThrow();
+    expect(() => request.parse(null)).toThrow();
+  });
 });
 
 describe('Spotify', () => {

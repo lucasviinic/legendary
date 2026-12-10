@@ -217,8 +217,8 @@ async function bootstrap() {
   };
   const stopSession = async () => {
     spotify.stop();
-    const sessionId = await session.stop();
-    if (sessionId !== null) openQuizWindow(sessionId, { triage: true });
+    const runId = await session.stop();
+    if (runId !== null) openQuizWindow({ runId });
   };
   const toggleSession = () => {
     if (session.status().state === 'idle') startSession(settings.get().origin);
@@ -271,7 +271,7 @@ async function bootstrap() {
     'quiz:review-mistakes': ({ quizId }) => quiz.reviewMistakes(quizId),
     'quiz:answer': ({ questionId, answer }) => quiz.answer(questionId, answer),
     'quiz:finish': ({ quizId }) => quiz.finish(quizId),
-    'quiz:open': ({ sessionId }) => openQuizWindow(sessionId),
+    'quiz:open': (args) => openQuizWindow(args),
     'pronunciation:get': ({ lemmas }) => ({ ready: pronunciations.ready(lemmas) }),
     'history:list': () => history.list(),
     'history:words': (request) => history.words(request),

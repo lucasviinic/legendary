@@ -98,7 +98,13 @@ export const invokeChannels = {
     response: QuizAnswerResultSchema,
   },
   'quiz:finish': { request: z.object({ quizId: z.number().int() }), response: QuizResultSchema },
-  'quiz:open': { request: z.object({ sessionId: z.number().int() }), response: None },
+  'quiz:open': {
+    request: z.union([
+      z.object({ runId: z.number().int() }),
+      z.object({ sessionId: z.number().int() }),
+    ]),
+    response: None,
+  },
 
   'pronunciation:get': {
     request: z.object({ lemmas: z.array(z.string().max(60)).max(200) }),
