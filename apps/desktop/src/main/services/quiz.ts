@@ -179,7 +179,7 @@ export class QuizService {
   summaryForRun(runId: number): RunQuizSummary {
     const { repos } = this.deps;
     const run = repos.runs.byId(runId);
-    if (!run) throw new Error(`Corrida ${runId} não encontrada.`);
+    if (!run) throw new Error(`Sprint ${runId} não encontrado.`);
 
     const known = repos.known.all();
     const wrong = repos.quizzes.wrongCounts();
@@ -246,7 +246,7 @@ export class QuizService {
 
     return {
       runId,
-      title: `Corrida de ${runDate}`,
+      title: `Sprint de ${runDate}`,
       startedAt: run.startedAt,
       durationMs,
       newWords: merged.filter((word) => isNew(word.senseId)).length,
@@ -259,7 +259,7 @@ export class QuizService {
   async createForRun(runId: number, senseIds: number[]): Promise<QuizView> {
     const { repos, now, shuffle } = this.deps;
     const run = repos.runs.byId(runId);
-    if (!run) throw new Error(`Corrida ${runId} não encontrada.`);
+    if (!run) throw new Error(`Sprint ${runId} não encontrado.`);
 
     // Build a map from senseId to the earliest session word (for context)
     const earliestWord = this.earliestWordBySenseForRun(runId, senseIds);

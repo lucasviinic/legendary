@@ -198,7 +198,7 @@ const RUN_STARTED = new Date(2026, 10, 6, 19, 0).getTime();
 
 const runQuizSummary: RunQuizSummary = {
   runId: 1,
-  title: 'Corrida de 06/11/2026',
+  title: 'Sprint de 06/11/2026',
   startedAt: RUN_STARTED,
   durationMs: 65 * 60_000 + 18_000,
   newWords: 23,

@@ -128,7 +128,7 @@ const SCOPE_TITLES = {
   all: 'Todas as palavras',
   saved: 'Salvas',
   due: 'Para revisar hoje',
-  run: 'Corrida',
+  run: 'Sprint',
 };
 
 /** Finds the HistoryRun that owns a given scope (run or session). */

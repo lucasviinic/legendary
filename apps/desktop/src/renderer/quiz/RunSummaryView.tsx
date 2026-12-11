@@ -54,7 +54,7 @@ export function RunSummaryView({
       <div className="flex min-h-0 flex-1 flex-col gap-[22px] px-9 pt-2.5">
         <div className="flex flex-col gap-1.5">
           <span className="text-[11px] font-semibold tracking-[0.6px] text-white/45 uppercase">
-            Corrida encerrada
+            Sprint encerrado
           </span>
           <span className="text-[26px] font-semibold tracking-[-0.3px]">{runDate}</span>
           <span className="text-white/60">
@@ -66,7 +66,7 @@ export function RunSummaryView({
         </div>
 
         <div className="flex items-baseline justify-between">
-          <span className="font-semibold">Conteúdos desta corrida</span>
+          <span className="font-semibold">Conteúdos deste sprint</span>
           <span className="text-[12px] text-white/50">{selected} palavras selecionadas</span>
         </div>
 

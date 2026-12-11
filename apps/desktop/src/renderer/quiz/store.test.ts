@@ -30,7 +30,7 @@ const summary: QuizSummary = {
 
 const runSummary: RunQuizSummary = {
   runId: 1,
-  title: 'Corrida de 10/12/2026',
+  title: 'Sprint de 10/12/2026',
   startedAt: 1733788800000,
   durationMs: 90 * 60_000,
   newWords: 10,
@@ -191,7 +191,7 @@ describe('run quiz flow', () => {
     expect(invoke).toHaveBeenCalledWith('quiz:run-summary', { runId: 1 });
     expect(state().phase).toBe('run-summary');
     expect(state().runId).toBe(1);
-    expect(state().runQuizSummary).toMatchObject({ runId: 1, title: 'Corrida de 10/12/2026' });
+    expect(state().runQuizSummary).toMatchObject({ runId: 1, title: 'Sprint de 10/12/2026' });
   });
 
   it('startRunQuiz calls quiz:run-triage then quiz:run-get with the given senseIds', async () => {
