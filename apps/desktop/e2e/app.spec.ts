@@ -178,7 +178,7 @@ test('captions become cards, and the session ends in a quiz and in the history',
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
   // session:stop now opens the run summary first
-  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await expect(quiz.getByText('Sprint encerrado')).toBeVisible();
   await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
   await expect(quiz.getByText('1 de 1')).toBeVisible();
@@ -345,6 +345,7 @@ test('the settings control the pace of the cards and how many summaries stay', a
       }
     ).settings;
 
+  await settings.getByRole('button', { name: 'Cards', exact: true }).click();
   const rate = settings.getByLabel('Cards por minuto');
   const expectRate = async (value: number, position: string) => {
     await expect(rate).toHaveAttribute('aria-valuetext', `até ${value}`);
@@ -410,6 +411,7 @@ test('the settings control the pace of the cards and how many summaries stay', a
     .toBe(2);
   await invoke(menu, 'settings:set', { cardsAtOnce: 1 });
 
+  await settings.getByRole('button', { name: 'Sessão', exact: true }).click();
   const quizQuestions = async () =>
     ((await invoke(menu, 'settings:get')) as { settings: { quizQuestions: number } }).settings
       .quizQuestions;
@@ -686,7 +688,7 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
   // session:stop now opens the run summary first
-  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await expect(quiz.getByText('Sprint encerrado')).toBeVisible();
   await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   const word = quiz.getByTestId('triage-word');
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
@@ -721,7 +723,7 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   const reopened = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'quiz:open', { runId });
   const retake = await reopened;
-  await expect(retake.getByText('Corrida encerrada')).toBeVisible();
+  await expect(retake.getByText('Sprint encerrado')).toBeVisible();
 
   const retakeClosed = retake.waitForEvent('close');
   await retake.getByRole('button', { name: /Agora não/ }).click();
@@ -729,7 +731,7 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   const again = app.waitForEvent('window', (window) => window.url().includes('/quiz/'));
   await invoke(menu, 'quiz:open', { runId });
   const another = await again;
-  await expect(another.getByText('Corrida encerrada')).toBeVisible();
+  await expect(another.getByText('Sprint encerrado')).toBeVisible();
   const anotherClosed = another.waitForEvent('close');
   await another.keyboard.down('Escape');
   await anotherClosed;
@@ -743,7 +745,7 @@ test('at the end, the arrows mark the words already known before the quiz', asyn
   await invoke(menu, 'session:stop');
   const last = await lastOpened;
   // run summary opens; navigate to triage via subsession Quiz button
-  await expect(last.getByText('Corrida encerrada')).toBeVisible();
+  await expect(last.getByText('Sprint encerrado')).toBeVisible();
   await last.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(last.getByTestId('triage-word')).toHaveText('drowsy');
   await last.keyboard.press('ArrowUp');
@@ -822,7 +824,7 @@ test('each new word gets its recording, played only where it gives no answer awa
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
   // session:stop now opens the run summary first
-  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await expect(quiz.getByText('Sprint encerrado')).toBeVisible();
   await quiz.getByRole('button', { name: /^Quiz$/ }).click();
   await expect(quiz.getByText('Você já sabe esta?')).toBeVisible();
   const word = quiz.getByTestId('triage-word');

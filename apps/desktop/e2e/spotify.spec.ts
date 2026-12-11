@@ -100,14 +100,14 @@ test('Spotify lyrics become cards, one session per song, with the quiz of the la
   await invoke(menu, 'session:stop');
   const quiz = await quizOpened;
   // session:stop now opens the run summary (URL has runId, not sessionId)
-  await expect(quiz.getByText('Corrida encerrada')).toBeVisible();
+  await expect(quiz.getByText('Sprint encerrado')).toBeVisible();
   const list = (await invoke(menu, 'history:list')) as {
     runs: { subsessions: { id: number; title: string; source: string }[] }[];
   };
   const subsessions = list.runs.flatMap((r) => r.subsessions);
   expect(subsessions.map(({ title }) => title)).toEqual([
-    'Wary Heart · The Fakes',
     'Northern Hunch · The Fakes',
+    'Wary Heart · The Fakes',
   ]);
   expect(subsessions[0]).toMatchObject({ source: 'spotify' });
   await expect(menu.getByRole('button', { name: /Navegador/ })).toBeEnabled();
